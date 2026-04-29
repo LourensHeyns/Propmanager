@@ -1,0 +1,2452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<title>PropManager v4</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#f5f4f0;--sur:#fff;--sur2:#f0efe9;--bdr:#e2e0d8;
+  --txt:#1a1917;--txt2:#6b6860;--txt3:#a09e99;
+  --blue:#2563eb;--blue-l:#eff6ff;
+  --grn:#16a34a;--grn-l:#f0fdf4;
+  --red:#dc2626;--red-l:#fef2f2;
+  --amb:#d97706;--amb-l:#fffbeb;
+  --r:12px;--sh:0 1px 4px rgba(0,0,0,.07);
+  --nb:60px;--tb:52px;
+  --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);font-family:'DM Sans',sans-serif;font-size:15px;color:var(--txt)}
+
+/* Shell */
+.shell{display:flex;height:100dvh}
+
+/* Desktop sidebar */
+.dsb{width:196px;flex-shrink:0;background:var(--sur);border-right:1px solid var(--bdr);display:flex;flex-direction:column;overflow-y:auto;padding-left:var(--sal)}
+.dsb-logo{padding:18px 18px 14px;border-bottom:1px solid var(--bdr)}
+.dsb-logo span{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);display:block;margin-bottom:2px}
+.dsb-logo strong{font-size:15px;font-weight:700}
+.dsb-sec{padding:10px 10px 4px}
+.dsb-lbl{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--txt3);padding:0 8px;margin:10px 0 4px}
+.dsb-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;font-size:13px;color:var(--txt2);cursor:pointer;margin-bottom:1px;transition:background .1s}
+.dsb-item:hover{background:var(--sur2)}
+.dsb-item.on{background:var(--blue-l);color:var(--blue);font-weight:600}
+.dsb-item svg{width:15px;height:15px;flex-shrink:0;stroke-width:1.7}
+.dsb-foot{padding:12px 18px;border-top:1px solid var(--bdr);font-size:11px;color:var(--txt3);margin-top:auto}
+
+/* Main area */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+
+/* Topbar */
+.topbar{height:var(--tb);background:var(--sur);border-bottom:1px solid var(--bdr);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;flex-shrink:0;box-shadow:var(--sh);position:relative;z-index:50}
+.topbar-title{font-size:15px;font-weight:700}
+.topbar-right{display:flex;align-items:center;gap:8px}
+#sync-status{font-size:12px;color:var(--txt3)}
+
+/* Content scroll */
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:16px 16px calc(var(--nb) + var(--sab) + 8px)}
+
+/* Pages */
+.page{display:none}.page.on{display:block}
+
+/* ── Bottom nav ── */
+.bnav{display:none;position:fixed;bottom:0;left:0;right:0;
+  height:calc(var(--nb) + var(--sab));padding-bottom:var(--sab);
+  background:var(--sur);border-top:1px solid var(--bdr);z-index:100}
+.bnav-row{display:flex;height:var(--nb)}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;cursor:pointer;color:var(--txt3);font-size:10px;font-weight:500;
+  border-top:2px solid transparent;transition:color .12s}
+.bn.on{color:var(--blue);border-top-color:var(--blue)}
+.bn svg{width:22px;height:22px;stroke-width:1.6}
+
+/* ── More drawer ── */
+.drawer-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:110}
+.drawer-ov.on{display:block}
+.drawer{position:fixed;bottom:0;left:0;right:0;
+  background:var(--sur);border-radius:20px 20px 0 0;
+  padding:16px;padding-bottom:calc(16px + var(--sab));
+  transform:translateY(100%);transition:transform .25s ease;z-index:120;
+  box-shadow:0 -4px 24px rgba(0,0,0,.12)}
+.drawer.on{transform:translateY(0)}
+.drawer-pill{width:36px;height:4px;background:var(--bdr);border-radius:2px;margin:0 auto 16px}
+.drawer-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.di{display:flex;flex-direction:column;align-items:center;gap:5px;padding:13px 4px;
+  border-radius:12px;background:var(--sur2);cursor:pointer;font-size:11px;font-weight:500;color:var(--txt2)}
+.di.on{background:var(--blue-l);color:var(--blue)}
+.di svg{width:22px;height:22px;stroke-width:1.6}
+
+/* ── Cards ── */
+.card{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--r);
+  padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+.card-hdr{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--txt2);margin-bottom:12px}
+
+/* ── Metrics ── */
+.mg{display:grid;gap:10px;margin-bottom:12px}
+.mg2{grid-template-columns:1fr 1fr}
+.mg3{grid-template-columns:1fr 1fr 1fr}
+.mg4{grid-template-columns:repeat(4,1fr)}
+.met{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 13px;box-shadow:var(--sh)}
+.met-lbl{font-size:11px;color:var(--txt2);font-weight:500;margin-bottom:4px}
+.met-val{font-size:20px;font-weight:700;line-height:1.1}
+.met-sub{font-size:11px;color:var(--txt3);margin-top:3px}
+.c-grn{color:var(--grn)}.c-red{color:var(--red)}.c-blue{color:var(--blue)}.c-amb{color:var(--amb)}
+
+/* ── Row list items ── */
+.row{display:flex;align-items:center;justify-content:space-between;
+  padding:13px 0;border-bottom:1px solid var(--bdr);gap:12px}
+.row:last-child{border-bottom:none;padding-bottom:0}
+.row-l{display:flex;align-items:center;gap:11px;flex:1;min-width:0}
+.row-ico{width:40px;height:40px;border-radius:10px;background:var(--sur2);
+  display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.row-info{flex:1;min-width:0}
+.row-title{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-sub{font-size:12px;color:var(--txt2);margin-top:1px}
+.row-r{text-align:right;flex-shrink:0}
+.row-val{font-size:15px;font-weight:600}
+
+/* ── Badges ── */
+.b{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.b-grn{background:var(--grn-l);color:#15803d}
+.b-red{background:var(--red-l);color:#b91c1c}
+.b-amb{background:var(--amb-l);color:#b45309}
+.b-blue{background:var(--blue-l);color:#1d4ed8}
+.b-gray{background:var(--sur2);color:var(--txt2);border:1px solid var(--bdr)}
+
+/* ── Section header ── */
+.sec{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sec h3{font-size:15px;font-weight:700}
+
+/* ── Tabs ── */
+.tabs{display:flex;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--bdr);margin-bottom:16px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:9px 15px;font-size:13px;font-weight:500;color:var(--txt2);
+  white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;flex-shrink:0}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  padding:10px 16px;border:1px solid var(--bdr);border-radius:10px;
+  background:var(--sur);color:var(--txt);cursor:pointer;font-size:14px;
+  font-weight:500;font-family:inherit;transition:opacity .12s;white-space:nowrap}
+.btn:active{opacity:.7}
+.btn-p{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn-sm{padding:7px 12px;font-size:12px}
+.btn-d{background:var(--red-l);color:var(--red);border-color:#fca5a5}
+.btn-w{width:100%}
+
+/* ── Forms ── */
+.fg{margin-bottom:14px}
+label{display:block;font-size:12px;font-weight:600;color:var(--txt2);margin-bottom:5px}
+input,select,textarea{width:100%;padding:12px 13px;border:1px solid var(--bdr);border-radius:10px;
+  background:var(--sur);color:var(--txt);font-size:16px;font-family:inherit;
+  outline:none;-webkit-appearance:none;appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+textarea{resize:vertical;min-height:80px}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ── Modal sheet ── */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:300;display:flex;align-items:flex-end}
+.mo-box{background:var(--sur);border-radius:20px 20px 0 0;width:100%;
+  max-height:92dvh;overflow-y:auto;padding:20px 16px;padding-bottom:calc(20px + var(--sab))}
+.mo-pill{width:36px;height:4px;background:var(--bdr);border-radius:2px;margin:0 auto 16px}
+.mo h3{font-size:17px;font-weight:700;margin-bottom:18px}
+.mo-foot{display:flex;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--bdr)}
+.mo-foot .btn{flex:1}
+
+/* ── Drop zones ── */
+.dz{border:2px dashed var(--bdr);border-radius:var(--r);padding:28px 16px;
+  text-align:center;cursor:pointer;background:var(--sur);margin-bottom:12px;transition:border-color .15s}
+.dz:hover{border-color:var(--blue)}
+.dz-ico{font-size:32px;margin-bottom:8px}
+.dz-title{font-size:15px;font-weight:600;margin-bottom:4px}
+.dz-sub{font-size:12px;color:var(--txt2);margin-bottom:14px;line-height:1.4}
+
+/* ── Processing ── */
+.proc{text-align:center;padding:32px 16px;display:none}
+.proc-ico{font-size:28px;display:inline-block;animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.proc p{font-size:13px;color:var(--txt2);margin-top:8px}
+
+/* ── Progress bar ── */
+.pbar{height:8px;background:var(--sur2);border-radius:4px;overflow:hidden;border:1px solid var(--bdr)}
+.pfill{height:100%;background:var(--grn);border-radius:4px;transition:width .4s}
+
+/* ── Alert ── */
+.alert{padding:12px 14px;border-radius:10px;font-size:13px;margin-bottom:10px;
+  display:flex;align-items:flex-start;gap:10px;line-height:1.4}
+.a-amb{background:var(--amb-l);border:1px solid #fde68a;color:#92400e}
+.a-red{background:var(--red-l);border:1px solid #fca5a5;color:#991b1b}
+.a-grn{background:var(--grn-l);border:1px solid #bbf7d0;color:#14532d}
+
+/* ── Property card ── */
+.pc{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--r);
+  margin-bottom:10px;overflow:hidden;box-shadow:var(--sh)}
+.pc-head{padding:14px}
+.pc-stats{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--bdr)}
+.pcs{padding:10px 12px;border-right:1px solid var(--bdr);text-align:center}
+.pcs:last-child{border-right:none}
+.pcs-lbl{font-size:10px;color:var(--txt3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.pcs-val{font-size:13px;font-weight:700}
+.pc-units{padding:10px 14px;border-top:1px solid var(--bdr);display:flex;flex-wrap:wrap;gap:6px}
+.uc{background:var(--sur2);border:1px solid var(--bdr);border-radius:8px;padding:5px 10px}
+.uc-lbl{font-size:10px;color:var(--txt3);font-weight:600}
+.uc-val{font-size:12px;font-weight:700;color:var(--grn)}
+
+/* ── Cap rate pill ── */
+.cap{display:inline-flex;align-items:center;gap:4px;background:var(--sur2);
+  border:1px solid var(--bdr);border-radius:6px;padding:2px 7px;margin-top:4px}
+.cap-lbl{font-size:9px;color:var(--txt3);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.cap-val{font-size:12px;font-weight:700}
+
+/* ── Empty state ── */
+.empty{text-align:center;padding:40px 20px;color:var(--txt3)}
+.empty-ico{font-size:32px;margin-bottom:8px}
+.empty-txt{font-size:14px;font-weight:500;color:var(--txt2);margin-bottom:4px}
+.empty-sub{font-size:12px}
+
+/* ── Table (desktop/landscape) ── */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;padding:8px 10px;font-size:11px;font-weight:600;color:var(--txt2);
+  border-bottom:1px solid var(--bdr);background:var(--sur2);text-transform:uppercase;
+  letter-spacing:.04em;white-space:nowrap}
+td{padding:10px 10px;border-bottom:1px solid var(--bdr);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:#fafaf8}
+
+/* ── Desktop overrides ── */
+@media(min-width:768px){
+  .dsb{display:flex!important}
+  .bnav,.drawer,.drawer-ov{display:none!important}
+  .content{padding:22px 26px}
+  .mg4{grid-template-columns:repeat(4,1fr)}
+  .mg3{grid-template-columns:repeat(3,1fr)}
+  .mo{align-items:center}
+  .mo-box{border-radius:16px;width:460px;max-width:94vw;padding:24px}
+  .mo-pill{display:none}
+}
+
+/* ── Mobile ── */
+@media(max-width:767px){
+  .dsb{display:none}
+  .bnav{display:block}
+  .mg4,.mg3{grid-template-columns:1fr 1fr}
+  .fr{grid-template-columns:1fr}
+  .tabs .tab{padding:8px 13px;font-size:12.5px}
+  .content{padding:14px 14px calc(var(--nb) + var(--sab) + 10px)}
+  /* cashflow assumptions 2-col */
+  #cf-assumptions .fr{grid-template-columns:1fr 1fr}
+}
+@media(max-width:400px){
+  .topbar{padding:0 13px}
+  .content{padding:12px 12px calc(var(--nb) + var(--sab) + 10px)}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ── Desktop sidebar ───────────────────────────────────────────── -->
+<div class="dsb" style="display:none">
+  <div class="dsb-logo"><span>Residential</span><strong>PropManager <span style="font-size:10px;font-weight:400;color:var(--txt3)">v4</span></strong></div>
+  <div class="dsb-sec">
+    <div class="dsb-lbl">Overview</div>
+    <div class="dsb-item on" onclick="go('dashboard',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1"/><rect x="9" y="9" width="5.5" height="5.5" rx="1"/></svg>Dashboard</div>
+    <div class="dsb-item" onclick="go('properties',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M2 7.5L8 2l6 5.5V14H2z"/></svg>Properties</div>
+    <div class="dsb-lbl">People</div>
+    <div class="dsb-item" onclick="go('tenants',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><circle cx="8" cy="5.5" r="3"/><path d="M2 14.5c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>Tenants</div>
+    <div class="dsb-item" onclick="go('leases',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><rect x="2.5" y="1.5" width="11" height="13" rx="1.5"/><path d="M5 6h6M5 9h4M5 12h3"/></svg>Leases</div>
+    <div class="dsb-lbl">Finances</div>
+    <div class="dsb-item" onclick="go('rent',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><circle cx="8" cy="8" r="6"/><path d="M8 5v6M6.5 6.5h2.5a1 1 0 010 2H7a1 1 0 010 2H9.5"/></svg>Rent</div>
+    <div class="dsb-item" onclick="go('finances',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M2 4.5h12v7H2z"/><path d="M5 8h6M8 6.5v3"/></svg>Finances</div>
+    <div class="dsb-item" onclick="go('expenses',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><circle cx="8" cy="8" r="6"/><path d="M5.5 8h5M8 5.5v5"/></svg>Expenses</div>
+    <div class="dsb-item" onclick="go('cashflow',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><polyline points="1,12 5,7 8,9 12,4 15,6"/><line x1="1" y1="15" x2="15" y2="15"/></svg>Cashflow</div>
+    <div class="dsb-lbl">Operations</div>
+    <div class="dsb-item" onclick="go('maintenance',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M11.5 2.5l-2 2 3 3 2-2A4 4 0 0011.5 2.5zM2.5 13.5l5-5"/><circle cx="5" cy="11" r="1.5"/></svg>Maintenance</div>
+    <div class="dsb-item" onclick="go('documents',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M4 2h6l4 4v8H4V2z"/><path d="M10 2v4h4M6 9h4M6 12h3"/></svg>Documents</div>
+  </div>
+  <div class="dsb-foot">Cape Town, ZA · ZAR</div>
+</div>
+
+<!-- ── Main ──────────────────────────────────────────────────────── -->
+<div class="main">
+<div class="topbar">
+  <div class="topbar-title" id="pg-title">Dashboard</div>
+  <div class="topbar-right">
+    <span id="sync-status"></span>
+    <button class="btn btn-sm" onclick="saveData()">💾 Save</button>
+  </div>
+</div>
+
+<div class="content">
+
+<!-- DASHBOARD -->
+<div class="page on" id="pg-dashboard">
+  <div class="mg mg2" id="d-top"></div>
+  <div class="mg mg2" id="d-bot" style="margin-top:-4px"></div>
+  <div class="card"><div class="card-hdr">Rent status</div><div id="d-rent"></div></div>
+  <div class="card">
+    <div class="card-hdr">Collection this month</div>
+    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px" id="d-prog-lbl"></div>
+    <div class="pbar"><div class="pfill" id="d-prog-bar" style="width:0%"></div></div>
+  </div>
+  <div class="card"><div class="card-hdr">Open maintenance</div><div id="d-maint"></div></div>
+</div>
+
+<!-- PROPERTIES -->
+<div class="page" id="pg-properties">
+  <div class="tabs">
+    <div class="tab on" onclick="ptab(this,'p-list','p-mort')">Properties</div>
+    <div class="tab" onclick="ptab(this,'p-mort','p-list')">Upload mortgage</div>
+  </div>
+  <div id="p-list">
+    <div class="sec"><h3>All properties</h3><button class="btn btn-sm btn-p" onclick="om('property')">+ Add</button></div>
+    <div id="p-cards"></div>
+  </div>
+  <div id="p-mort" style="display:none">
+    <div class="dz" onclick="document.getElementById('mort-f').click()" id="mort-dz"
+      ondragover="ev.preventDefault();this.style.borderColor='var(--blue)'" ondragleave="this.style.borderColor=''"
+      ondrop="event.preventDefault();this.style.borderColor='';handleMortgageFile(event.dataTransfer.files[0])">
+      <div class="dz-ico">🏦</div>
+      <div class="dz-title">Bond / mortgage statement</div>
+      <div class="dz-sub">ABSA, Standard Bank, FNB, Nedbank · PDF or text</div>
+      <button class="btn btn-p" onclick="event.stopPropagation();document.getElementById('mort-f').click()">Choose file</button>
+      <input type="file" id="mort-f" accept=".pdf,.txt,.csv" style="display:none" onchange="handleMortgageFile(this.files[0])"/>
+    </div>
+    <div class="proc" id="mort-proc"><div class="proc-ico">⚙️</div><p id="mort-proc-lbl">Reading…</p></div>
+    <div id="mort-res" style="display:none">
+      <div class="card">
+        <div class="card-hdr" id="mort-bank-label">Bond statement</div>
+        <div style="font-size:12px;color:var(--txt2);margin-bottom:12px" id="mort-date-label"></div>
+        <div class="mg mg2" id="mort-totals" style="margin-bottom:12px"></div>
+        <div id="mort-lines"></div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn btn-sm" onclick="resetMortgageUpload()">Reset</button>
+          <button class="btn btn-p" style="flex:1" onclick="importMortgages()">Update properties</button>
+        </div>
+        <div style="font-size:12px;color:var(--txt2);margin-top:8px" id="mort-feedback"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TENANTS -->
+<div class="page" id="pg-tenants">
+  <div class="sec"><h3>Tenants</h3><button class="btn btn-sm btn-p" onclick="om('tenant')">+ Add</button></div>
+  <div id="ten-list"></div>
+</div>
+
+<!-- LEASES -->
+<div class="page" id="pg-leases">
+  <div class="tabs">
+    <div class="tab on" onclick="ltab(this,'l-list','l-up')">Leases</div>
+    <div class="tab" onclick="ltab(this,'l-up','l-list')">Upload agreement</div>
+  </div>
+  <div id="l-list">
+    <div id="l-alerts"></div>
+    <div class="sec"><h3>All leases</h3><button class="btn btn-sm btn-p" onclick="om('lease')">+ Add</button></div>
+    <div id="l-cards"></div>
+  </div>
+  <div id="l-up" style="display:none">
+    <div class="dz" onclick="document.getElementById('lease-f').click()" id="lease-dz">
+      <div class="dz-ico">📋</div>
+      <div class="dz-title">Rental agreement</div>
+      <div class="dz-sub">PDF or text — Claude extracts all key terms, dates and amounts</div>
+      <button class="btn btn-p" onclick="event.stopPropagation();document.getElementById('lease-f').click()">Choose file</button>
+      <input type="file" id="lease-f" accept=".pdf,.txt,.docx" style="display:none" onchange="handleLeaseFile(this.files[0])"/>
+    </div>
+    <div class="proc" id="lease-proc"><div class="proc-ico">⚙️</div><p id="lease-proc-label">Reading…</p></div>
+    <div id="lease-extracted" style="display:none">
+      <div class="card">
+        <div class="card-hdr">Extracted lease</div>
+        <div id="ex-summary" style="background:var(--sur2);border-radius:10px;padding:12px;margin-bottom:14px;font-size:13px"></div>
+        <div class="fg"><label>Tenant name</label><input id="ex-tenant"/></div>
+        <div class="fg"><label>Property</label><select id="ex-prop"></select></div>
+        <div class="fr"><div class="fg"><label>Start</label><input type="date" id="ex-start"/></div><div class="fg"><label>End</label><input type="date" id="ex-end"/></div></div>
+        <div class="fr"><div class="fg"><label>Rent (R)</label><input type="number" id="ex-rent"/></div><div class="fg"><label>Escalation %</label><input type="number" id="ex-esc"/></div></div>
+        <div class="fr"><div class="fg"><label>Deposit (R)</label><input type="number" id="ex-deposit"/></div><div class="fg"><label>Notice days</label><input type="number" id="ex-notice"/></div></div>
+        <div class="fg"><label>Key clauses</label><textarea id="ex-notes"></textarea></div>
+        <div style="display:flex;gap:8px"><button class="btn btn-sm" onclick="resetLeaseUpload()">Cancel</button><button class="btn btn-p" style="flex:1" onclick="importLease()">Save lease</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RENT -->
+<div class="page" id="pg-rent">
+  <div class="tabs">
+    <div class="tab on" onclick="rtab(this,'r-hist','r-form','r-bank','r-agent')">History</div>
+    <div class="tab" onclick="rtab(this,'r-form','r-hist','r-bank','r-agent')">Record</div>
+    <div class="tab" onclick="rtab(this,'r-bank','r-hist','r-form','r-agent')">Bank stmt</div>
+    <div class="tab" onclick="rtab(this,'r-agent','r-hist','r-form','r-bank')">Agent stmt</div>
+  </div>
+  <div id="r-hist"><div id="pay-list"></div></div>
+  <div id="r-form" style="display:none">
+    <div class="card">
+      <div class="fg"><label>Tenant</label><select id="rp-tenant"></select></div>
+      <div class="fr"><div class="fg"><label>Amount (R)</label><input type="number" id="rp-amount"/></div><div class="fg"><label>Date</label><input type="date" id="rp-date"/></div></div>
+      <div class="fr"><div class="fg"><label>Method</label><select id="rp-method"><option>EFT</option><option>Cash</option><option>Debit order</option><option>Other</option></select></div><div class="fg"><label>Status</label><select id="rp-status"><option>Paid</option><option>Pending</option><option>Late</option></select></div></div>
+      <div class="fg"><label>Notes</label><textarea id="rp-notes" placeholder="Optional…"></textarea></div>
+      <button class="btn btn-p btn-w" onclick="recPay()">Record payment</button>
+    </div>
+  </div>
+  <div id="r-bank" style="display:none">
+    <div class="dz" onclick="document.getElementById('stmt-file').click()" id="upload-drop">
+      <div class="dz-ico">📄</div>
+      <div class="dz-title">Bank statement</div>
+      <div class="dz-sub">CSV, PDF or text — ABSA, FNB, Standard Bank, Nedbank</div>
+      <button class="btn btn-p" onclick="event.stopPropagation();document.getElementById('stmt-file').click()">Choose file</button>
+      <input type="file" id="stmt-file" accept=".pdf,.csv,.txt" style="display:none" onchange="handleStmtFile(this.files[0])"/>
+    </div>
+    <div class="proc" id="upload-processing"><div class="proc-ico">⚙️</div><p id="proc-label">Analysing…</p></div>
+    <div id="upload-results" style="display:none">
+      <div class="card">
+        <div class="card-hdr" id="results-title"></div>
+        <div style="font-size:12px;color:var(--txt2);margin-bottom:12px" id="results-sub"></div>
+        <div id="tx-list-inner"></div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn btn-sm" onclick="resetUpload()">Reset</button>
+          <button class="btn btn-p" style="flex:1" onclick="importSelected()">Import selected</button>
+        </div>
+        <div style="font-size:12px;color:var(--txt2);margin-top:8px" id="import-feedback"></div>
+      </div>
+    </div>
+  </div>
+  <div id="r-agent" style="display:none">
+    <div class="dz" onclick="document.getElementById('agent-file').click()" id="agent-drop">
+      <div class="dz-ico">🏢</div>
+      <div class="dz-title">Agent statement</div>
+      <div class="dz-sub">Owner disbursement statement — shows rent collected, fees and net payout</div>
+      <button class="btn btn-p" onclick="event.stopPropagation();document.getElementById('agent-file').click()">Choose file</button>
+      <input type="file" id="agent-file" accept=".pdf,.csv,.txt" style="display:none" onchange="handleAgentFile(this.files[0])"/>
+    </div>
+    <div class="proc" id="agent-processing"><div class="proc-ico">⚙️</div><p id="agent-proc-label">Extracting…</p></div>
+    <div id="agent-summary" style="display:none">
+      <div class="card">
+        <div class="card-hdr" id="agent-name-label">Agent statement</div>
+        <div style="font-size:12px;color:var(--txt2);margin-bottom:12px" id="agent-period-label"></div>
+        <div class="mg mg2" id="agent-totals" style="margin-bottom:12px"></div>
+        <div id="agent-lines-inner"></div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn btn-sm" onclick="resetAgentUpload()">Reset</button>
+          <button class="btn btn-p" style="flex:1" onclick="importAgentStatement()">Import</button>
+        </div>
+        <div style="font-size:12px;color:var(--txt2);margin-top:8px" id="agent-import-feedback"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FINANCES -->
+<div class="page" id="pg-finances">
+  <div class="mg mg2" id="fin-top"></div>
+  <div class="card" style="margin-top:-4px">
+    <div class="card-hdr">Per-property P&amp;L</div>
+    <div id="fin-pl"></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr">By category</div>
+    <div id="fin-cats"></div>
+  </div>
+</div>
+
+<!-- EXPENSES -->
+<div class="page" id="pg-expenses">
+  <div class="tabs">
+    <div class="tab on" onclick="etab(this,'e-all','e-ins','e-mun')">Overview</div>
+    <div class="tab" onclick="etab(this,'e-ins','e-all','e-mun')">Insurance</div>
+    <div class="tab" onclick="etab(this,'e-mun','e-all','e-ins')">Municipal</div>
+  </div>
+  <div id="e-all">
+    <div class="mg mg2" id="e-metrics" style="margin-bottom:12px"></div>
+    <div class="sec"><h3>All expenses</h3><button class="btn btn-sm btn-p" onclick="om('expense')">+ Add</button></div>
+    <div id="e-list"></div>
+  </div>
+  <div id="e-ins" style="display:none">
+    <div class="dz" onclick="document.getElementById('ins-file').click()" id="ins-drop">
+      <div class="dz-ico">🛡️</div>
+      <div class="dz-title">Insurance schedule</div>
+      <div class="dz-sub">SANTAM, OUTsurance, Hollard, MUA — PDF or text</div>
+      <button class="btn btn-p" onclick="event.stopPropagation();document.getElementById('ins-file').click()">Choose file</button>
+      <input type="file" id="ins-file" accept=".pdf,.txt,.csv" style="display:none" onchange="handleInsuranceFile(this.files[0])"/>
+    </div>
+    <div class="proc" id="ins-processing"><div class="proc-ico">⚙️</div><p id="ins-proc-label">Reading…</p></div>
+    <div id="ins-results" style="display:none">
+      <div class="card">
+        <div class="card-hdr" id="ins-insurer-label">Insurance</div>
+        <div style="font-size:12px;color:var(--txt2);margin-bottom:12px" id="ins-period-label"></div>
+        <div class="mg mg2" id="ins-totals" style="margin-bottom:12px"></div>
+        <div id="ins-lines-inner"></div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn btn-sm" onclick="resetInsuranceUpload()">Reset</button>
+          <button class="btn btn-p" style="flex:1" onclick="importInsurance()">Update expenses</button>
+        </div>
+        <div style="font-size:12px;color:var(--txt2);margin-top:8px" id="ins-feedback"></div>
+      </div>
+    </div>
+  </div>
+  <div id="e-mun" style="display:none">
+    <div class="dz" onclick="document.getElementById('mun-file').click()" id="mun-drop">
+      <div class="dz-ico">🏛️</div>
+      <div class="dz-title">Municipal account</div>
+      <div class="dz-sub">City of Cape Town, Stellenbosch, Drakenstein and others</div>
+      <button class="btn btn-p" onclick="event.stopPropagation();document.getElementById('mun-file').click()">Choose file</button>
+      <input type="file" id="mun-file" accept=".pdf,.txt,.csv" style="display:none" onchange="handleMunicipalFile(this.files[0])"/>
+    </div>
+    <div class="proc" id="mun-processing"><div class="proc-ico">⚙️</div><p id="mun-proc-label">Reading…</p></div>
+    <div id="mun-results" style="display:none">
+      <div class="card">
+        <div class="card-hdr" id="mun-council-label">Municipal</div>
+        <div style="font-size:12px;color:var(--txt2);margin-bottom:12px" id="mun-period-label"></div>
+        <div class="mg mg2" id="mun-totals" style="margin-bottom:12px"></div>
+        <div id="mun-lines-inner"></div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn btn-sm" onclick="resetMunicipalUpload()">Reset</button>
+          <button class="btn btn-p" style="flex:1" onclick="importMunicipal()">Update expenses</button>
+        </div>
+        <div style="font-size:12px;color:var(--txt2);margin-top:8px" id="mun-feedback"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CASHFLOW -->
+<div class="page" id="pg-cashflow">
+  <div class="card" id="cf-assumptions">
+    <div class="card-hdr">Assumptions</div>
+    <div class="fr">
+      <div class="fg"><label>Years</label><select id="cf-years" onchange="renderCashflow()"><option value="5">5</option><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option></select></div>
+      <div class="fg"><label>Rent esc %</label><input type="number" id="cf-rent-esc" value="8" step="0.5" oninput="renderCashflow()"/></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Other exp %</label><input type="number" id="cf-exp-inf" value="6" step="0.5" oninput="renderCashflow()"/></div>
+      <div class="fg"><label>CPI %</label><input type="number" id="cf-cpi" value="5.5" step="0.5" oninput="renderCashflow()" style="border-color:var(--blue)"/></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Property growth %</label><input type="number" id="cf-prop-gr" value="7" step="0.5" oninput="renderCashflow()"/></div>
+      <div class="fg"><label>Vacancy %</label><input type="number" id="cf-vacancy" value="5" step="1" oninput="renderCashflow()"/></div>
+    </div>
+    <div class="fg"><label>Prime rate % <span style="font-weight:400;color:var(--txt3)">(SA: 11.25%)</span></label>
+      <input type="number" id="cf-rate" value="11.25" step="0.25" oninput="renderCashflow()" style="border-color:var(--amb)"/></div>
+  </div>
+  <div class="mg mg2" id="cf-metrics" style="margin-bottom:12px"></div>
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-hdr">Annual cashflow &amp; portfolio value</div>
+    <canvas id="cf-chart" style="width:100%;max-height:240px"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-hdr">Year-by-year</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Year</th><th>Net rent</th><th>Bond</th><th>Other exp</th><th>Cashflow</th><th>Real CF</th><th>Equity</th></tr></thead>
+        <tbody id="cf-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- MAINTENANCE -->
+<div class="page" id="pg-maintenance">
+  <div class="sec"><h3>Maintenance</h3><button class="btn btn-sm btn-p" onclick="om('maintenance')">+ New</button></div>
+  <div id="maint-list"></div>
+</div>
+
+<!-- DOCUMENTS -->
+<div class="page" id="pg-documents">
+  <div class="sec"><h3>Documents</h3><button class="btn btn-sm btn-p" onclick="om('document')">+ Add</button></div>
+  <div id="doc-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div>
+</div>
+
+</div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ── Bottom nav ──────────────────────────────────────────────── -->
+<div class="bnav">
+  <div class="bnav-row">
+    <div class="bn on" id="bn-dashboard" onclick="go('dashboard',this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1"/><rect x="9" y="9" width="5.5" height="5.5" rx="1"/></svg>Home
+    </div>
+    <div class="bn" id="bn-properties" onclick="go('properties',this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M2 7.5L8 2l6 5.5V14H2z"/></svg>Properties
+    </div>
+    <div class="bn" id="bn-rent" onclick="go('rent',this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><circle cx="8" cy="8" r="6"/><path d="M8 5v6M6.5 6.5h2.5a1 1 0 010 2H7a1 1 0 010 2H9.5"/></svg>Rent
+    </div>
+    <div class="bn" id="bn-finances" onclick="go('finances',this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M2 4.5h12v7H2z"/><path d="M5 8h6M8 6.5v3"/></svg>Finances
+    </div>
+    <div class="bn" id="bn-more" onclick="openDrawer()">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><circle cx="4" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/></svg>More
+    </div>
+  </div>
+</div>
+
+<!-- ── More drawer ─────────────────────────────────────────────── -->
+<div class="drawer-ov" id="d-ov" onclick="closeDrawer()"></div>
+<div class="drawer" id="d-drawer">
+  <div class="drawer-pill"></div>
+  <div class="drawer-grid">
+    <div class="di" id="di-tenants" onclick="goDrawer('tenants',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="5.5" r="3"/><path d="M2 14.5c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>Tenants</div>
+    <div class="di" id="di-leases" onclick="goDrawer('leases',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="1.5" width="11" height="13" rx="1.5"/><path d="M5 6h6M5 9h4M5 12h3"/></svg>Leases</div>
+    <div class="di" id="di-expenses" onclick="goDrawer('expenses',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><path d="M5.5 8h5M8 5.5v5"/></svg>Expenses</div>
+    <div class="di" id="di-cashflow" onclick="goDrawer('cashflow',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="1,12 5,7 8,9 12,4 15,6"/><line x1="1" y1="15" x2="15" y2="15"/></svg>Cashflow</div>
+    <div class="di" id="di-maintenance" onclick="goDrawer('maintenance',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11.5 2.5l-2 2 3 3 2-2A4 4 0 0011.5 2.5zM2.5 13.5l5-5"/><circle cx="5" cy="11" r="1.5"/></svg>Repairs</div>
+    <div class="di" id="di-documents" onclick="goDrawer('documents',this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 2h6l4 4v8H4V2z"/><path d="M10 2v4h4M6 9h4M6 12h3"/></svg>Docs</div>
+  </div>
+</div>
+
+</div><!-- /shell -->
+<div id="modal-root"></div>
+
+<script charset="utf-8">
+
+// --- State -------------------------------------------------------------------
+// Data sourced from Investment_project.xlsx
+// Projection Investment sheet (rows 40-56) = most current income/expense data
+// Property Investments 2023 sheet = property details
+const S = {
+  properties: [
+    // id matches units[] propId below
+    // -- Lourens and Andrea --
+    {id:1,  name:'46 Deodar St',     type:'House', rent:23150, address:'46 Deodar St, Loevenstein, Bellville',         status:'Occupied', ownership:'Lourens and Andrea',  purchasePrice:3200000, fmv:6500000, bond:4959142, equity:1540858, bank:'ABSA',          insurance:'SANTAM'},
+    {id:2,  name:'3 Reitz St',       type:'House', rent:31520, address:'3 Reitz St, Morgenster Heights, Brackenfell',  status:'Occupied', ownership:'Lourens and Andrea',  purchasePrice:2000000, fmv:3100000, bond:1800000, equity:1300000, bank:'ABSA',          insurance:'ABSA'},
+    // -- Copper Tree Holding --
+    {id:3,  name:'Tygerpoort 13K',   type:'House', rent:12640, address:'13K Tygerpoort, Groenvallei, Bellville',        status:'Occupied', ownership:'Copper Tree Holding', purchasePrice:700000,  fmv:1500000, bond:850000,  equity:650000,  bank:'ABSA',          insurance:''},
+    {id:4,  name:'12 Agate',         type:'House', rent:33024, address:'12 Agate, Stellenridge, Bellville',            status:'Occupied', ownership:'Copper Tree Holding', purchasePrice:2700000, fmv:3200000, bond:2250000, equity:950000,  bank:'ABSA',          insurance:''},
+    {id:5,  name:'69 Bergstroom',    type:'House', rent:11700, address:'69 Bergstroom, Oakglen',                       status:'Occupied', ownership:'Copper Tree Holding', purchasePrice:1299000, fmv:1600000, bond:1050000, equity:550000,  bank:'ABSA',          insurance:''},
+    {id:6,  name:'109 Wynne St',     type:'House', rent:23400, address:'109 Wynne St, Avondale',                       status:'Occupied', ownership:'Copper Tree Holding', purchasePrice:1500000, fmv:2300000, bond:1200000, equity:1100000, bank:'Standard Bank', insurance:''},
+    {id:7,  name:'12 Wessels St',    type:'House', rent:28700, address:'12 Wessels St, Avondale',                      status:'Occupied', ownership:'Copper Tree Holding', purchasePrice:1650000, fmv:2300000, bond:1300000, equity:1000000, bank:'Standard Bank', insurance:''},
+    {id:8,  name:'Burlington St 47', type:'House', rent:21315, address:'Burlington St 47',                             status:'Occupied', ownership:'Copper Tree Holding', purchasePrice:1750000, fmv:2200000, bond:1590000, equity:610000,  bank:'Standard Bank', insurance:''},
+    {id:9,  name:'Nelson 116',       type:'House', rent:23000, address:'Nelson 116',                                   status:'Occupied', ownership:'Copper Tree Holding', purchasePrice:2050000, fmv:2500000, bond:1799999, equity:700001,  bank:'Standard Bank', insurance:''},
+    {id:10, name:'7 15th Ave (Boston)', type:'House', rent:32000, address:'7 15th Ave, Boston',                        status:'Occupied', ownership:'Copper Tree Holding', purchasePrice:2400000, fmv:2750000, bond:2100000, equity:650000,  bank:'Standard Bank', insurance:''},
+    // -- Oakside Properties --
+    {id:11, name:'13 Watford Close', type:'House', rent:0,     address:'13 Watford Close, Kuilsrivier',                status:'Vacant',   ownership:'Oakside Properties',  purchasePrice:1100000, fmv:1800000, bond:990000,  equity:810000,  bank:'ABSA',          insurance:''},
+    {id:12, name:'26 Kingsburry',    type:'House', rent:0,     address:'26 Kingsburry, Kuilsrivier',                   status:'Vacant',   ownership:'Oakside Properties',  purchasePrice:1250000, fmv:1600000, bond:1125000, equity:475000,  bank:'ABSA',          insurance:''},
+    // -- LHAM Properties --
+    {id:13, name:'28 Mauritius',     type:'House', rent:0,     address:'28 Mauritius, Avondale',                       status:'Vacant',   ownership:'LHAM Properties',     purchasePrice:2080000, fmv:2800000, bond:1872000, equity:928000,  bank:'ABSA',          insurance:''}
+  ],
+
+  // Unit-level rental breakdown - from Projection Investment rows 40-47
+  // propId matches properties above, unit = 'A','B','C','D','Solar'
+  units: [
+    // 46 Deodar St (id:1)
+    {id:101, propId:1, unit:'A', tenant:'', rent:8150},
+    {id:102, propId:1, unit:'B', tenant:'', rent:15000},
+    // 3 Reitz St (id:2)
+    {id:201, propId:2, unit:'A', tenant:'', rent:11340},
+    {id:202, propId:2, unit:'B', tenant:'', rent:10980},
+    {id:203, propId:2, unit:'C', tenant:'', rent:6700},
+    {id:204, propId:2, unit:'Solar', tenant:'', rent:2500},
+    // Tygerpoort 13K (id:3)
+    {id:301, propId:3, unit:'A', tenant:'', rent:6240},
+    {id:302, propId:3, unit:'B', tenant:'', rent:6400},
+    // 12 Agate (id:4)
+    {id:401, propId:4, unit:'A', tenant:'', rent:18684},
+    {id:402, propId:4, unit:'B', tenant:'', rent:5900},
+    {id:403, propId:4, unit:'C', tenant:'', rent:5940},
+    {id:404, propId:4, unit:'Solar', tenant:'', rent:2500},
+    // 69 Bergstroom (id:5)
+    {id:501, propId:5, unit:'A', tenant:'', rent:11700},
+    // 109 Wynne St (id:6)
+    {id:601, propId:6, unit:'A', tenant:'', rent:10000},
+    {id:602, propId:6, unit:'B', tenant:'', rent:5900},
+    {id:603, propId:6, unit:'C', tenant:'', rent:4500},
+    {id:604, propId:6, unit:'D', tenant:'', rent:3000},
+    // 12 Wessels St (id:7)
+    {id:701, propId:7, unit:'A', tenant:'', rent:13500},
+    {id:702, propId:7, unit:'B', tenant:'', rent:7050},
+    {id:703, propId:7, unit:'C', tenant:'', rent:6650},
+    {id:704, propId:7, unit:'Solar', tenant:'', rent:1500},
+    // Burlington St 47 (id:8)
+    {id:801, propId:8, unit:'A', tenant:'', rent:14475},
+    {id:802, propId:8, unit:'B', tenant:'', rent:6840},
+    // Nelson 116 (id:9)
+    {id:901, propId:9, unit:'A', tenant:'', rent:17000},
+    {id:902, propId:9, unit:'B', tenant:'', rent:6000},
+    // 7 15th Ave Boston (id:10)
+    {id:1001, propId:10, unit:'A', tenant:'', rent:17000},
+    {id:1002, propId:10, unit:'B', tenant:'', rent:6500},
+    {id:1003, propId:10, unit:'C', tenant:'', rent:6500},
+    {id:1004, propId:10, unit:'Solar', tenant:'', rent:2000}
+  ],
+
+  tenants: [],
+  leases: [],
+  payments: [],
+  maintenance: [],
+
+  // Monthly expenses per property - from Projection Investment rows 49-55
+  expenses: [
+    // Bond repayments
+    {id:1,  cat:'Bond', desc:'46 Deodar St',     amount:47355,  date:'2025-04-01', propId:1},
+    {id:2,  cat:'Bond', desc:'3 Reitz St',        amount:17500,  date:'2025-04-01', propId:2},
+    {id:3,  cat:'Bond', desc:'Tygerpoort 13K',    amount:8444,   date:'2025-04-01', propId:3},
+    {id:4,  cat:'Bond', desc:'12 Agate',          amount:24014,  date:'2025-04-01', propId:4},
+    {id:5,  cat:'Bond', desc:'69 Bergstroom',     amount:10876,  date:'2025-04-01', propId:5},
+    {id:6,  cat:'Bond', desc:'109 Wynne St',      amount:13463,  date:'2025-04-01', propId:6},
+    {id:7,  cat:'Bond', desc:'12 Wessels St',     amount:15500,  date:'2025-04-01', propId:7},
+    {id:8,  cat:'Bond', desc:'Burlington St 47',  amount:16000,  date:'2025-04-01', propId:8},
+    {id:9,  cat:'Bond', desc:'Nelson 116',        amount:19120,  date:'2025-04-01', propId:9},
+    {id:10, cat:'Bond', desc:'7 15th Ave Boston', amount:16787,  date:'2025-04-01', propId:10},
+    // Insurance
+    {id:11, cat:'Insurance', desc:'46 Deodar St \u2014 SANTAM', amount:800,  date:'2025-04-01', propId:1},
+    {id:12, cat:'Insurance', desc:'3 Reitz St \u2014 ABSA',     amount:400,  date:'2025-04-01', propId:2},
+    {id:13, cat:'Insurance', desc:'Tygerpoort 13K',         amount:250,  date:'2025-04-01', propId:3},
+    {id:14, cat:'Insurance', desc:'12 Agate',               amount:450,  date:'2025-04-01', propId:4},
+    {id:15, cat:'Insurance', desc:'69 Bergstroom',          amount:350,  date:'2025-04-01', propId:5},
+    {id:16, cat:'Insurance', desc:'109 Wynne St',           amount:450,  date:'2025-04-01', propId:6},
+    {id:17, cat:'Insurance', desc:'12 Wessels St',          amount:450,  date:'2025-04-01', propId:7},
+    {id:18, cat:'Insurance', desc:'Burlington St 47',       amount:450,  date:'2025-04-01', propId:8},
+    {id:19, cat:'Insurance', desc:'Nelson 116',             amount:450,  date:'2025-04-01', propId:9},
+    {id:20, cat:'Insurance', desc:'7 15th Ave Boston',      amount:1500, date:'2025-04-01', propId:10},
+    // Water, electricity & rates
+    {id:21, cat:'Rates', desc:'46 Deodar St \u2014 water/elec/rates',  amount:2145,  date:'2025-04-01', propId:1},
+    {id:22, cat:'Rates', desc:'3 Reitz St \u2014 water/elec/rates',    amount:1023,  date:'2025-04-01', propId:2},
+    {id:23, cat:'Rates', desc:'Tygerpoort 13K \u2014 water/elec',      amount:495,   date:'2025-04-01', propId:3},
+    {id:24, cat:'Rates', desc:'12 Agate \u2014 water/elec/rates',      amount:1056,  date:'2025-04-01', propId:4},
+    {id:25, cat:'Rates', desc:'69 Bergstroom \u2014 water/elec',       amount:528,   date:'2025-04-01', propId:5},
+    {id:26, cat:'Rates', desc:'109 Wynne St \u2014 water/elec',        amount:759,   date:'2025-04-01', propId:6},
+    {id:27, cat:'Rates', desc:'12 Wessels St \u2014 water/elec',       amount:759,   date:'2025-04-01', propId:7},
+    {id:28, cat:'Rates', desc:'Burlington St 47 \u2014 water/elec',    amount:726,   date:'2025-04-01', propId:8},
+    {id:29, cat:'Rates', desc:'Nelson 116 \u2014 water/elec',          amount:825,   date:'2025-04-01', propId:9},
+    {id:30, cat:'Rates', desc:'7 15th Ave Boston \u2014 water/elec',   amount:907.5, date:'2025-04-01', propId:10},
+    // Garden
+    {id:31, cat:'Garden', desc:'3 Reitz St \u2014 garden',             amount:400,   date:'2025-04-01', propId:2},
+    // Admin (8%)
+    {id:32, cat:'Admin', desc:'46 Deodar St \u2014 admin 8%',          amount:1852,   date:'2025-04-01', propId:1},
+    {id:33, cat:'Admin', desc:'3 Reitz St \u2014 admin 8%',            amount:2521.6, date:'2025-04-01', propId:2},
+    {id:34, cat:'Admin', desc:'Tygerpoort 13K \u2014 admin 8%',        amount:1011.2, date:'2025-04-01', propId:3},
+    {id:35, cat:'Admin', desc:'12 Agate \u2014 admin 8%',              amount:2641.92,date:'2025-04-01', propId:4},
+    {id:36, cat:'Admin', desc:'69 Bergstroom \u2014 admin 8%',         amount:936,    date:'2025-04-01', propId:5},
+    {id:37, cat:'Admin', desc:'109 Wynne St \u2014 admin 8%',          amount:1872,   date:'2025-04-01', propId:6},
+    {id:38, cat:'Admin', desc:'12 Wessels St \u2014 admin 8%',         amount:2296,   date:'2025-04-01', propId:7},
+    {id:39, cat:'Admin', desc:'Burlington St 47 \u2014 admin 8%',      amount:1705.2, date:'2025-04-01', propId:8},
+    {id:40, cat:'Admin', desc:'Nelson 116 \u2014 admin 8%',            amount:1840,   date:'2025-04-01', propId:9},
+    {id:41, cat:'Admin', desc:'7 15th Ave Boston \u2014 admin 8%',     amount:2560,   date:'2025-04-01', propId:10}
+  ],
+
+  documents: [
+    {id:1,  name:'46 Deodar St \u2014 ABSA Bond (8088797685)',     type:'Lease',     prop:'46 Deodar St',     date:'2020-11-15'},
+    {id:2,  name:'3 Reitz St \u2014 ABSA Bond (8089410862)',       type:'Lease',     prop:'3 Reitz St',       date:'2021-01-01'},
+    {id:3,  name:'Tygerpoort 13K \u2014 ABSA Bond (8091157975)',   type:'Lease',     prop:'Tygerpoort 13K',   date:'2021-01-01'},
+    {id:4,  name:'12 Wessels St \u2014 Std Bank Bond',             type:'Lease',     prop:'12 Wessels St',    date:'2022-01-01'},
+    {id:5,  name:'109 Wynne St \u2014 Std Bank Bond',              type:'Lease',     prop:'109 Wynne St',     date:'2022-01-01'},
+    {id:6,  name:'69 Bergstroom \u2014 ABSA Bond (8091047433)',    type:'Lease',     prop:'69 Bergstroom',    date:'2022-01-01'},
+    {id:7,  name:'28 Mauritius \u2014 ABSA Bond (8091716458)',     type:'Lease',     prop:'28 Mauritius',     date:'2022-01-01'},
+    {id:8,  name:'13 Watford Close \u2014 ABSA Bond (8090891958)', type:'Lease',     prop:'13 Watford Close', date:'2021-01-01'},
+    {id:9,  name:'26 Kingsburry \u2014 ABSA Bond (8090942804)',    type:'Lease',     prop:'26 Kingsburry',    date:'2021-01-01'},
+    {id:10, name:'46 Deodar St \u2014 SANTAM Insurance',           type:'Insurance', prop:'46 Deodar St',     date:'2020-11-15'},
+    {id:11, name:'3 Reitz St \u2014 ABSA Insurance',               type:'Insurance', prop:'3 Reitz St',       date:'2021-01-01'}
+  ]
+};
+
+
+// --- Helpers -----------------------------------------------------------------
+const fmt = n => 'R\u202f' + Number(n).toLocaleString('en-ZA',{minimumFractionDigits:0,maximumFractionDigits:0});
+const pn = id => (S.properties.find(p=>p.id===id)||{}).name||'\u2014';
+const tn = id => (S.tenants.find(t=>t.id===id)||{}).name||'\u2014';
+const ini = n => n.split(' ').map(x=>x[0]).join('').substring(0,2).toUpperCase();
+const today = () => new Date().toISOString().slice(0,10);
+const thisMonth = () => new Date().toISOString().slice(0,7);
+const daysUntil = d => d ? Math.ceil((new Date(d)-new Date())/864e5) : null;
+const escalatedRent = (r,e,s,end) => (e&&s&&end) ? Math.round(r*Math.pow(1+e/100,(new Date(end)-new Date(s))/(864e5*365))) : null;
+
+let curPage = 'dashboard';
+const titles = {dashboard:'Dashboard',properties:'Properties',tenants:'Tenants',leases:'Leases',rent:'Rent',finances:'Finances',expenses:'Expenses',cashflow:'Cashflow',maintenance:'Maintenance',documents:'Documents'};
+
+// --- Navigation ---------------------------------------------------------------
+function go(page, el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById('pg-'+page).classList.add('on');
+  document.getElementById('pg-title').textContent = titles[page]||page;
+  // bottom nav
+  document.querySelectorAll('.bn').forEach(n=>n.classList.remove('on'));
+  const bn = document.getElementById('bn-'+page);
+  if(bn) bn.classList.add('on');
+  // desktop sidebar
+  document.querySelectorAll('.dsb-item').forEach(n=>n.classList.remove('on'));
+  if(el&&el.classList.contains('dsb-item')) el.classList.add('on');
+  curPage = page; render(page);
+  window.scrollTo(0,0);
+  const c = document.querySelector('.content');
+  if(c) c.scrollTop = 0;
+}
+
+function goDrawer(page, el) {
+  closeDrawer();
+  document.querySelectorAll('.di').forEach(d=>d.classList.remove('on'));
+  if(el) el.classList.add('on');
+  document.querySelectorAll('.bn').forEach(n=>n.classList.remove('on'));
+  document.getElementById('bn-more').classList.add('on');
+  go(page, null);
+}
+
+function openDrawer() {
+  document.getElementById('d-drawer').classList.add('on');
+  document.getElementById('d-ov').classList.add('on');
+}
+function closeDrawer() {
+  document.getElementById('d-drawer').classList.remove('on');
+  document.getElementById('d-ov').classList.remove('on');
+}
+
+function render(page) {
+  ({dashboard:rDash,properties:rProps,tenants:rTen,leases:rLea,rent:rRent,
+    finances:rFin,expenses:rExp,cashflow:renderCashflow,
+    maintenance:rMaint,documents:rDocs})[page]?.();
+}
+
+// --- Dashboard ----------------------------------------------------------------
+function rDash() {
+  const m = thisMonth();
+  const col  = S.payments.filter(p=>p.date.startsWith(m)&&p.status==='Paid').reduce((s,p)=>s+Number(p.amount),0);
+  const rent = S.properties.reduce((s,p)=>s+Number(p.rent||0),0);
+  const fmv  = S.properties.reduce((s,p)=>s+Number(p.fmv||0),0);
+  const eq   = S.properties.reduce((s,p)=>s+Number(p.equity||0),0);
+  const nbExp= S.expenses.filter(e=>e.cat!=='Bond').reduce((s,e)=>s+Number(e.amount),0);
+  const noi  = (rent-nbExp)*12;
+  const cap  = fmv>0?(noi/fmv*100):null;
+  const capC = cap!==null?(cap>=7?'var(--grn)':cap>=5?'var(--amb)':'var(--red)'):'var(--txt2)';
+  const exp  = S.leases.filter(l=>{const d=daysUntil(l.end);return d!==null&&d>=0&&d<=90;}).length;
+  const om   = S.maintenance.filter(m=>m.status!=='Closed').length;
+
+  document.getElementById('d-top').innerHTML = `
+    <div class="met"><div class="met-lbl">Portfolio FMV</div><div class="met-val c-grn">${fmt(fmv)}</div><div class="met-sub">Equity ${fmt(eq)}</div></div>
+    <div class="met"><div class="met-lbl">Rent roll</div><div class="met-val c-grn">${fmt(rent)}<span style="font-size:11px;font-weight:400">/mo</span></div><div class="met-sub">${fmt(rent*12)}/yr</div></div>`;
+
+  document.getElementById('d-bot').innerHTML = `
+    <div class="met"><div class="met-lbl">Portfolio cap rate</div><div class="met-val" style="color:${capC}">${cap!==null?cap.toFixed(2)+'%':'\u2014'}</div><div class="met-sub">NOI ${fmt(noi)}/yr</div></div>
+    <div class="met"><div class="met-lbl">${exp>0?'Renewals due':'Open maintenance'}</div><div class="met-val ${exp>0?'c-amb':om>0?'c-red':'c-grn'}">${exp>0?exp:om}</div><div class="met-sub">${exp>0?'leases \u226490 days':om+' open'}</div></div>`;
+
+  document.getElementById('d-rent').innerHTML = S.properties.filter(p=>p.rent>0).map(p=>{
+    const paid = S.payments.some(x=>x.propId===p.id&&x.date.startsWith(m)&&x.status==='Paid');
+    return `<div class="row">
+      <div class="row-l"><div class="row-ico">\u1f3e0</div>
+        <div class="row-info"><div class="row-title">${p.name}</div><div class="row-sub">${p.ownership||''}</div></div>
+      </div>
+      <div class="row-r"><div class="row-val">${fmt(p.rent)}</div><span class="b ${paid?'b-grn':'b-amb'}">${paid?'Paid':'Due'}</span></div>
+    </div>`;
+  }).join('')||'<div class="empty"><div class="empty-txt">No properties</div></div>';
+
+  const pct = rent>0?Math.min(100,Math.round(col/rent*100)):0;
+  document.getElementById('d-prog-lbl').innerHTML = `<span>${fmt(col)} of ${fmt(rent)}</span><span style="font-weight:700;color:var(--grn)">${pct}%</span>`;
+  document.getElementById('d-prog-bar').style.width = pct+'%';
+
+  document.getElementById('d-maint').innerHTML = S.maintenance.filter(m=>m.status!=='Closed').slice(0,3).map(m=>`
+    <div class="row">
+      <div class="row-l"><div class="row-ico">${m.priority==='High'?'\u1f534':'\u1f7e1'}</div>
+        <div class="row-info"><div class="row-title">${m.issue}</div><div class="row-sub">${pn(m.propId)}</div></div>
+      </div>
+      <div class="row-r"><span class="b ${m.priority==='High'?'b-red':'b-amb'}">${m.priority}</span></div>
+    </div>`).join('')||'<div style="color:var(--txt3);font-size:13px;padding:8px 0">No open requests</div>';
+}
+
+// --- Properties ---------------------------------------------------------------
+const owC = {'Lourens and Andrea':'b-blue','Copper Tree Holding':'b-amb','Oakside Properties':'b-grn','LHAM Properties':'b-gray'};
+
+function rProps() {
+  document.getElementById('p-cards').innerHTML = S.properties.map(p=>{
+    const nbExp = S.expenses.filter(e=>e.propId===p.id&&e.cat!=='Bond').reduce((s,e)=>s+Number(e.amount),0);
+    const totExp= S.expenses.filter(e=>e.propId===p.id).reduce((s,e)=>s+Number(e.amount),0);
+    const noi   = (p.rent-nbExp)*12;
+    const cap   = p.fmv>0?(noi/p.fmv*100):null;
+    const capC  = cap!==null?(cap>=7?'var(--grn)':cap>=5?'var(--amb)':'var(--red)'):'var(--txt2)';
+    const units = (S.units||[]).filter(u=>u.propId===p.id);
+    return `<div class="pc">
+      <div class="pc-head">
+        <div style="display:flex;justify-content:space-between;gap:10px">
+          <div style="flex:1;min-width:0">
+            <div style="font-size:15px;font-weight:700;margin-bottom:2px">${p.name}</div>
+            <div style="font-size:12px;color:var(--txt2);margin-bottom:7px">${p.address}</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
+              <span class="b ${p.status==='Occupied'?'b-grn':'b-amb'}">${p.status}</span>
+              ${p.ownership?`<span class="b ${owC[p.ownership]||'b-gray'}" style="font-size:10px">${p.ownership}</span>`:''}
+              ${p.bank?`<span class="b b-gray">${p.bank}</span>`:''}
+            </div>
+          </div>
+          <div style="text-align:right;flex-shrink:0">
+            <div style="font-size:18px;font-weight:700;color:var(--grn)">${fmt(p.rent)}<span style="font-size:11px;font-weight:400;color:var(--txt3)">/mo</span></div>
+            ${cap!==null?`<div class="cap"><span class="cap-lbl">CAP</span><span class="cap-val" style="color:${capC}">${cap.toFixed(1)}%</span></div>`:''}
+          </div>
+        </div>
+      </div>
+      <div class="pc-stats">
+        <div class="pcs"><div class="pcs-lbl">Purchase</div><div class="pcs-val">${fmt(p.purchasePrice||0)}</div></div>
+        <div class="pcs"><div class="pcs-lbl">FMV</div><div class="pcs-val" style="color:var(--grn)">${fmt(p.fmv||0)}</div></div>
+        <div class="pcs"><div class="pcs-lbl">Equity</div><div class="pcs-val" style="color:var(--blue)">${fmt(p.equity||0)}</div></div>
+      </div>
+      ${units.length>0?`<div class="pc-units">${units.map(u=>`<div class="uc"><div class="uc-lbl">Unit ${u.unit}</div><div class="uc-val">${fmt(u.rent)}/mo</div></div>`).join('')}</div>`:''}
+      <div style="padding:10px 14px;border-top:1px solid var(--bdr);display:flex;justify-content:flex-end">
+        <button class="btn btn-sm btn-d" onclick="del('properties',${p.id})">Remove property</button>
+      </div>
+    </div>`;
+  }).join('')||'<div class="empty"><div class="empty-ico">\u1f3e0</div><div class="empty-txt">No properties</div></div>';
+}
+
+function ptab(el,show,hide){
+  document.querySelectorAll('#pg-properties .tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById(show).style.display='block';
+  document.getElementById(hide).style.display='none';
+  if(show==='p-list') rProps();
+}
+
+// --- Tenants ------------------------------------------------------------------
+function rTen() {
+  document.getElementById('ten-list').innerHTML = S.tenants.length===0
+    ? '<div class="empty"><div class="empty-ico">\u1f464</div><div class="empty-txt">No tenants yet</div></div>'
+    : S.tenants.map(t=>`<div class="card" style="margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="width:44px;height:44px;border-radius:50%;background:var(--blue-l);color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0">${ini(t.name)}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600;font-size:14px">${t.name}</div>
+            <div style="font-size:12px;color:var(--txt2)">${t.email||''}</div>
+            <div style="font-size:12px;color:var(--txt2)">${t.phone||''} ${t.propId?'\u00b7 '+pn(t.propId):''}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px">
+            <span class="b ${t.status==='Active'?'b-grn':'b-gray'}">${t.status}</span>
+            <button class="btn btn-sm btn-d" onclick="del('tenants',${t.id})">Remove</button>
+          </div>
+        </div>
+      </div>`).join('');
+}
+
+// --- Leases -------------------------------------------------------------------
+function ltab(el,show,hide){
+  document.querySelectorAll('#pg-leases .tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById(show).style.display='block';
+  document.getElementById(hide).style.display='none';
+  if(show==='l-list') rLea();
+}
+
+function rLea() {
+  const expiring = S.leases.filter(l=>{const d=daysUntil(l.end);return d!==null&&d>=0&&d<=90&&l.status!=='Expired';}).sort((a,b)=>new Date(a.end)-new Date(b.end));
+  document.getElementById('l-alerts').innerHTML = expiring.map(l=>{
+    const d=daysUntil(l.end);
+    const nr=escalatedRent(l.rent,l.escalation,l.start,l.end);
+    return `<div class="alert ${d<=30?'a-red':'a-amb'}">
+      <div>\u26a0\ufe0f</div>
+      <div><strong>${pn(l.propId)}</strong> \u2014 ${l.tenantName||tn(l.tenId)||'Tenant'}<br>
+      <span style="font-size:12px">Ends ${l.end} \u00b7 ${d}d left \u00b7 ${fmt(l.rent)}/mo${nr?` \u2192 ${fmt(nr)} at renewal`:''}</span></div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('l-cards').innerHTML = S.leases.length===0
+    ? '<div class="empty"><div class="empty-ico">\u1f4c4</div><div class="empty-txt">No leases yet</div></div>'
+    : [...S.leases].sort((a,b)=>(daysUntil(a.end)||9999)-(daysUntil(b.end)||9999)).map(l=>{
+        const d=daysUntil(l.end);
+        const dc=d!==null&&d<=30?'var(--red)':d!==null&&d<=90?'var(--amb)':'var(--txt2)';
+        return `<div class="card" style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;gap:10px">
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:700;margin-bottom:2px">${pn(l.propId)}</div>
+              <div style="font-size:13px;color:var(--txt2)">${l.tenantName||tn(l.tenId)||'\u2014'}</div>
+              <div style="font-size:12px;color:var(--txt3);margin-top:3px">${l.start||'\u2014'} \u2192 ${l.end||'\u2014'}</div>
+              ${l.escalation?`<div style="font-size:12px;color:var(--txt2);margin-top:2px">Escalation: ${l.escalation}%/yr</div>`:''}
+            </div>
+            <div style="text-align:right;flex-shrink:0">
+              <div style="font-size:17px;font-weight:700">${fmt(l.rent)}/mo</div>
+              ${d!==null?`<div style="font-size:12px;font-weight:600;color:${dc};margin-top:3px">${d<0?'Expired':d===0?'Today':d+'d'}</div>`:''}
+              <span class="b ${l.status==='Active'?'b-grn':l.status==='Expired'?'b-gray':'b-amb'}" style="margin-top:5px">${l.status}</span>
+            </div>
+          </div>
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--bdr)">
+            <button class="btn btn-sm btn-d" onclick="del('leases',${l.id})">Remove</button>
+          </div>
+        </div>`;
+      }).join('');
+}
+
+// --- Rent ---------------------------------------------------------------------
+function rtab(el,...ids){
+  document.querySelectorAll('#pg-rent .tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  ids.forEach((id,i)=>{const e=document.getElementById(id);if(e)e.style.display=i===0?'block':'none';});
+  if(ids[0]==='r-hist') rRent();
+}
+
+function rRent(){
+  const sel=document.getElementById('rp-tenant');
+  if(sel) sel.innerHTML='<option value="">Select tenant\u2026</option>'+S.tenants.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  const d=document.getElementById('rp-date');if(d&&!d.value)d.value=today();
+
+  document.getElementById('pay-list').innerHTML = S.payments.length===0
+    ? '<div class="empty"><div class="empty-ico">\u1f4b0</div><div class="empty-txt">No payments yet</div></div>'
+    : [...S.payments].reverse().map(p=>`
+      <div class="row">
+        <div class="row-l"><div class="row-ico">\u1f4b0</div>
+          <div class="row-info">
+            <div class="row-title">${pn(p.propId)||tn(p.tenId)||'Unknown'}</div>
+            <div class="row-sub">${p.date} \u00b7 ${p.method}</div>
+          </div>
+        </div>
+        <div class="row-r">
+          <div class="row-val c-grn">${fmt(p.amount)}</div>
+          <span class="b ${p.status==='Paid'?'b-grn':p.status==='Pending'?'b-amb':'b-red'}">${p.status}</span>
+        </div>
+      </div>`).join('');
+}
+
+function recPay(){
+  const tenId=parseInt(document.getElementById('rp-tenant').value);
+  const amount=parseFloat(document.getElementById('rp-amount').value);
+  const date=document.getElementById('rp-date').value;
+  if(!amount||!date){alert('Amount and date required');return;}
+  const t=S.tenants.find(x=>x.id===tenId);
+  S.payments.push({id:Date.now(),tenId,propId:t?.propId||null,amount,date,method:document.getElementById('rp-method').value,status:document.getElementById('rp-status').value,notes:document.getElementById('rp-notes').value});
+  document.getElementById('rp-amount').value='';
+  document.getElementById('rp-notes').value='';
+  rtab(document.querySelector('#pg-rent .tab'),'r-hist','r-form','r-bank','r-agent');
+  saveData();
+}
+
+// --- Bank statement display (mobile-friendly list) ----------------------------
+function showTxResults(txs, minRent){
+  document.getElementById('upload-processing').style.display='none';
+  document.getElementById('upload-results').style.display='block';
+  document.getElementById('results-title').textContent=`${txs.length} transactions found`;
+  document.getElementById('results-sub').textContent='Review and select payments to import';
+  const pOpts='<option value="">\u2014 Unmatched \u2014</option>'+S.properties.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  document.getElementById('tx-list-inner').innerHTML=txs.map((tx,i)=>{
+    const likely=tx.amount>=(minRent||0);
+    const sel=tx.propIdGuess?`value="${tx.propIdGuess}"`:''
+    return `<div style="padding:12px 0;border-bottom:1px solid var(--bdr);${likely?'':'opacity:.55'}">
+      <label style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <input type="checkbox" class="tx-chk" data-i="${i}" ${likely?'checked':''} style="width:18px;height:18px;flex-shrink:0"/>
+        <div style="flex:1">
+          <span style="font-weight:600;color:var(--grn)">${fmt(tx.amount)}</span>
+          <span style="font-size:12px;color:var(--txt3);margin-left:8px">${tx.date}</span>
+        </div>
+      </label>
+      <div style="font-size:12px;color:var(--txt2);margin-bottom:8px;padding-left:28px">${tx.description}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-left:28px">
+        <select id="tx-prop-${i}" style="font-size:13px">${pOpts.replace(sel,sel+' selected')}</select>
+        <input id="tx-tenant-${i}" placeholder="Tenant name" value="${tx.tenantGuess||''}" style="font-size:13px"/>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// --- Agent statement display --------------------------------------------------
+function showAgentResults(data){
+  document.getElementById('agent-processing').style.display='none';
+  document.getElementById('agent-summary').style.display='block';
+  agentLines=data.lines||[];
+  document.getElementById('agent-name-label').textContent=data.agentName||'Agent statement';
+  document.getElementById('agent-period-label').textContent=[data.statementPeriod,data.statementDate].filter(Boolean).join(' \u00b7 ');
+  document.getElementById('agent-totals').innerHTML=`
+    <div class="met"><div class="met-lbl">Rent collected</div><div class="met-val c-grn">${fmt(data.totalRentCollected||0)}</div></div>
+    <div class="met"><div class="met-lbl">Net payout</div><div class="met-val c-blue">${fmt(data.totalNetPayout||0)}</div></div>`;
+  const pOpts='<option value="">\u2014 Unmatched \u2014</option>'+S.properties.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  document.getElementById('agent-lines-inner').innerHTML=agentLines.map((l,i)=>{
+    const sel=l.propIdGuess?`value="${l.propIdGuess}"`:''
+    return `<div style="padding:12px 0;border-bottom:1px solid var(--bdr)">
+      <label style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <input type="checkbox" class="agent-chk" data-i="${i}" checked style="width:18px;height:18px;flex-shrink:0"/>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:14px">${l.propertyDescription}</div>
+          ${l.tenantName?`<div style="font-size:12px;color:var(--txt2)">${l.tenantName}</div>`:''}
+        </div>
+        <span style="font-weight:700;color:var(--grn)">${fmt(l.rentCollected)}</span>
+      </label>
+      <div style="display:flex;gap:14px;font-size:12px;color:var(--txt2);margin-bottom:8px;padding-left:28px">
+        <span>Fee: <strong style="color:var(--red)">${fmt(l.agentFee)}</strong></span>
+        ${l.otherDeductions>0?`<span>Other: <strong style="color:var(--amb)">${fmt(l.otherDeductions)}</strong></span>`:''}
+        <span>Net: <strong>${fmt(l.netPayout)}</strong></span>
+      </div>
+      <select id="agent-prop-${i}" style="font-size:13px;width:100%">${pOpts.replace(sel,sel+' selected')}</select>
+    </div>`;
+  }).join('');
+}
+
+// --- Mortgage display ---------------------------------------------------------
+function showMortgageResults(data){
+  document.getElementById('mort-proc').style.display='none';
+  document.getElementById('mort-res').style.display='block';
+  mortgageBonds=data.bonds||[];
+  document.getElementById('mort-bank-label').textContent=`${data.bankName||'Bond statement'} \u2014 ${mortgageBonds.length} accounts`;
+  document.getElementById('mort-date-label').textContent=data.statementDate?`Statement: ${data.statementDate}`:'';
+  const totBal=mortgageBonds.reduce((s,b)=>s+Number(b.outstandingBalance||0),0);
+  const totPmt=mortgageBonds.reduce((s,b)=>s+Number(b.monthlyRepayment||0),0);
+  document.getElementById('mort-totals').innerHTML=`
+    <div class="met"><div class="met-lbl">Total outstanding</div><div class="met-val c-blue">${fmt(totBal)}</div></div>
+    <div class="met"><div class="met-lbl">Monthly repayment</div><div class="met-val c-red">${fmt(totPmt)}/mo</div></div>`;
+  const pOpts='<option value="">\u2014 Unmatched \u2014</option>'+S.properties.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  document.getElementById('mort-lines').innerHTML=mortgageBonds.map((b,i)=>{
+    const sel=b.propIdGuess?`value="${b.propIdGuess}"`:''
+    const cp=b.propIdGuess?S.properties.find(p=>p.id===b.propIdGuess):null;
+    const cb=cp?.bond||0;const balDiff=cb>0?b.outstandingBalance-cb:null;
+    return `<div style="padding:12px 0;border-bottom:1px solid var(--bdr)">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <div style="font-weight:600">${b.propertyDescription}</div>
+        <div style="font-weight:700;color:var(--blue)">${fmt(b.outstandingBalance)}</div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--txt2);margin-bottom:8px">
+        <span>Repayment: <strong>${fmt(b.monthlyRepayment)}/mo</strong></span>
+        <span>Rate: <strong>${b.interestRate||'?'}%</strong></span>
+        ${b.remainingTermMonths?`<span>Term: <strong>${Math.round(b.remainingTermMonths/12*10)/10}yr</strong></span>`:''}
+        ${balDiff!==null?`<span style="color:${balDiff<0?'var(--grn)':'var(--red)'}">${balDiff>=0?'+':''}${fmt(balDiff)} vs system</span>`:''}
+        ${b.arrears>0?`<span style="color:var(--red)">\u26a0 Arrears ${fmt(b.arrears)}</span>`:''}
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <input type="checkbox" class="mort-chk" data-i="${i}" checked style="width:18px;height:18px"/>
+        <span style="font-size:13px">Import this bond</span>
+      </label>
+      <select id="mort-prop-${i}" style="font-size:13px;width:100%">${pOpts.replace(sel,sel+' selected')}</select>
+    </div>`;
+  }).join('');
+}
+
+// --- Insurance display --------------------------------------------------------
+function showInsuranceResults(data){
+  document.getElementById('ins-processing').style.display='none';
+  document.getElementById('ins-results').style.display='block';
+  insurancePolicies=data.policies||[];
+  document.getElementById('ins-insurer-label').textContent=data.insurerName||'Insurance';
+  document.getElementById('ins-period-label').textContent=[data.policyNumber?`Policy ${data.policyNumber}`:'',data.renewalDate?`Renewal ${data.renewalDate}`:''].filter(Boolean).join(' \u00b7 ');
+  const totMo=insurancePolicies.reduce((s,p)=>s+(p.monthlyPremium||(p.annualPremium?p.annualPremium/12:0)),0);
+  const totAnn=insurancePolicies.reduce((s,p)=>s+(p.annualPremium||(p.monthlyPremium?p.monthlyPremium*12:0)),0);
+  document.getElementById('ins-totals').innerHTML=`
+    <div class="met"><div class="met-lbl">Monthly premium</div><div class="met-val c-red">${fmt(totMo)}</div></div>
+    <div class="met"><div class="met-lbl">Annual premium</div><div class="met-val c-amb">${fmt(totAnn)}</div></div>`;
+  const pOpts='<option value="">\u2014 Unmatched \u2014</option>'+S.properties.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  document.getElementById('ins-lines-inner').innerHTML=insurancePolicies.map((p,i)=>{
+    const sel=p.propIdGuess?`value="${p.propIdGuess}"`:''
+    const mo=p.monthlyPremium||(p.annualPremium?p.annualPremium/12:0);
+    const rd=p.renewalDate?Math.ceil((new Date(p.renewalDate)-new Date())/864e5):null;
+    return `<div style="padding:12px 0;border-bottom:1px solid var(--bdr)">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <div style="font-weight:600">${p.propertyDescription}</div>
+        <div style="font-weight:700;color:var(--red)">${fmt(mo)}/mo</div>
+      </div>
+      <div style="font-size:12px;color:var(--txt2);margin-bottom:8px">
+        ${p.coverType||''} \u00b7 Cover ${p.sumInsured?fmt(p.sumInsured):'?'}
+        ${rd!==null&&rd<=60?` \u00b7 <span style="color:var(--amb)">Renews in ${rd}d</span>`:''}
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <input type="checkbox" class="ins-chk" data-i="${i}" checked style="width:18px;height:18px"/>
+        <span style="font-size:13px">Import this policy</span>
+      </label>
+      <select id="ins-prop-${i}" style="font-size:13px;width:100%">${pOpts.replace(sel,sel+' selected')}</select>
+    </div>`;
+  }).join('');
+}
+
+// --- Municipal display --------------------------------------------------------
+function showMunicipalResults(data){
+  document.getElementById('mun-processing').style.display='none';
+  document.getElementById('mun-results').style.display='block';
+  municipalAccounts=data.accounts||[];
+  document.getElementById('mun-council-label').textContent=data.municipalityName||'Municipal account';
+  document.getElementById('mun-period-label').textContent=[data.billingPeriod,data.statementDate].filter(Boolean).join(' \u00b7 ');
+  const totMo=municipalAccounts.reduce((s,a)=>s+Number(a.totalMonthly||0),0);
+  const totArr=municipalAccounts.reduce((s,a)=>s+Number(a.arrears||0),0);
+  document.getElementById('mun-totals').innerHTML=`
+    <div class="met"><div class="met-lbl">Total monthly</div><div class="met-val c-red">${fmt(totMo)}</div></div>
+    <div class="met"><div class="met-lbl">Arrears</div><div class="met-val ${totArr>0?'c-red':'c-grn'}">${totArr>0?fmt(totArr):'None'}</div></div>`;
+  const pOpts='<option value="">\u2014 Unmatched \u2014</option>'+S.properties.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  document.getElementById('mun-lines-inner').innerHTML=municipalAccounts.map((a,i)=>{
+    const sel=a.propIdGuess?`value="${a.propIdGuess}"`:''
+    return `<div style="padding:12px 0;border-bottom:1px solid var(--bdr)">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <div style="font-weight:600">${a.propertyDescription}</div>
+        <div style="font-weight:700;color:var(--red)">${fmt(a.totalMonthly)}/mo</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--txt2);margin-bottom:8px">
+        ${a.ratesAndTaxes?`<span>Rates ${fmt(a.ratesAndTaxes)}</span>`:''}
+        ${a.water?`<span>Water ${fmt(a.water)}</span>`:''}
+        ${a.electricity?`<span>Elec ${fmt(a.electricity)}</span>`:''}
+        ${a.arrears>0?`<span style="color:var(--red)">\u26a0 Arrears ${fmt(a.arrears)}</span>`:''}
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <input type="checkbox" class="mun-chk" data-i="${i}" checked style="width:18px;height:18px"/>
+        <span style="font-size:13px">Import this account</span>
+      </label>
+      <select id="mun-prop-${i}" style="font-size:13px;width:100%">${pOpts.replace(sel,sel+' selected')}</select>
+    </div>`;
+  }).join('');
+}
+
+// --- Finances -----------------------------------------------------------------
+function rFin(){
+  const rent=S.properties.reduce((s,p)=>s+Number(p.rent||0),0);
+  const exp=S.expenses.reduce((s,e)=>s+Number(e.amount),0);
+  const fmv=S.properties.reduce((s,p)=>s+Number(p.fmv||0),0);
+  const bond=S.properties.reduce((s,p)=>s+Number(p.bond||0),0);
+  document.getElementById('fin-top').innerHTML=`
+    <div class="met"><div class="met-lbl">Monthly rent</div><div class="met-val c-grn">${fmt(rent)}</div><div class="met-sub">${fmt(rent*12)}/yr</div></div>
+    <div class="met"><div class="met-lbl">Monthly expenses</div><div class="met-val c-red">${fmt(exp)}</div><div class="met-sub">Net: ${fmt(rent-exp)}</div></div>`;
+
+  document.getElementById('fin-pl').innerHTML=S.properties.filter(p=>p.rent>0).map(p=>{
+    const nb=S.expenses.filter(e=>e.propId===p.id&&e.cat!=='Bond').reduce((s,e)=>s+Number(e.amount),0);
+    const te=S.expenses.filter(e=>e.propId===p.id).reduce((s,e)=>s+Number(e.amount),0);
+    const noi=(p.rent-nb)*12;const cap=p.fmv>0?(noi/p.fmv*100):null;
+    const capC=cap!==null?(cap>=7?'var(--grn)':cap>=5?'var(--amb)':'var(--red)'):'var(--txt2)';
+    const profit=p.rent-te;
+    return `<div style="padding:11px 0;border-bottom:1px solid var(--bdr)">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <div style="font-weight:600">${p.name}</div>
+        <div style="font-weight:700;color:${profit>=0?'var(--grn)':'var(--red)'}">${fmt(profit)}/mo</div>
+      </div>
+      <div style="display:flex;gap:12px;font-size:12px;color:var(--txt2)">
+        <span>Income ${fmt(p.rent)}</span><span>Exp ${fmt(te)}</span>
+        ${cap!==null?`<span style="font-weight:600;color:${capC}">Cap ${cap.toFixed(1)}%</span>`:''}
+      </div>
+    </div>`;
+  }).join('')||'<div style="color:var(--txt3);font-size:13px;padding:12px 0">No data</div>';
+
+  const cats={};S.expenses.forEach(e=>{cats[e.cat]=(cats[e.cat]||0)+Number(e.amount);});
+  document.getElementById('fin-cats').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([cat,amt])=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--bdr)">
+      <span class="b b-gray">${cat}</span>
+      <div style="text-align:right"><div style="font-weight:600;color:var(--red)">${fmt(amt)}/mo</div><div style="font-size:11px;color:var(--txt3)">${fmt(amt*12)}/yr</div></div>
+    </div>`).join('')||'<div style="color:var(--txt3);font-size:13px;padding:12px 0">No expenses</div>';
+}
+
+// --- Expenses -----------------------------------------------------------------
+function etab(el,show,...hide){
+  document.querySelectorAll('#pg-expenses .tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById(show).style.display='block';
+  hide.forEach(h=>{const e=document.getElementById(h);if(e)e.style.display='none';});
+  if(show==='e-all') rExp();
+}
+function rExp(){
+  const tot=S.expenses.reduce((s,e)=>s+Number(e.amount),0);
+  const bond=S.expenses.filter(e=>e.cat==='Bond').reduce((s,e)=>s+Number(e.amount),0);
+  document.getElementById('e-metrics').innerHTML=`
+    <div class="met"><div class="met-lbl">Total monthly</div><div class="met-val c-red">${fmt(tot)}</div><div class="met-sub">${fmt(tot*12)}/yr</div></div>
+    <div class="met"><div class="met-lbl">Bond repayments</div><div class="met-val c-blue">${fmt(bond)}</div><div class="met-sub">Other: ${fmt(tot-bond)}</div></div>`;
+  document.getElementById('e-list').innerHTML=[...S.expenses].sort((a,b)=>a.cat.localeCompare(b.cat)).map(e=>`
+    <div style="padding:11px 0;border-bottom:1px solid var(--bdr)">
+      <div style="display:flex;align-items:start;justify-content:space-between;gap:10px">
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
+            <span class="b b-gray">${e.cat}</span>
+            <span style="font-size:12px;color:var(--txt2)">${e.propId?pn(e.propId):'All'}</span>
+          </div>
+          <div style="font-size:13px;color:var(--txt2)">${e.desc}</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-weight:600;color:var(--red)">${fmt(e.amount)}/mo</div>
+          <button class="btn btn-sm btn-d" style="margin-top:5px;font-size:11px;padding:3px 8px" onclick="del('expenses',${e.id})">\u2715</button>
+        </div>
+      </div>
+    </div>`).join('')||'<div class="empty"><div class="empty-txt">No expenses</div></div>';
+}
+// also expose as renderExpenses for compatibility
+function renderExpenses(){rExp();}
+function renderExpensesOverview(){rExp();}
+
+// --- Maintenance --------------------------------------------------------------
+function rMaint(){
+  document.getElementById('maint-list').innerHTML=S.maintenance.length===0
+    ? '<div class="empty"><div class="empty-ico">\u1f527</div><div class="empty-txt">No requests</div></div>'
+    : S.maintenance.map(m=>`<div class="card" style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:10px">
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600;margin-bottom:2px">${m.issue}</div>
+            <div style="font-size:13px;color:var(--txt2)">${pn(m.propId)} \u00b7 ${m.date}</div>
+            ${m.notes?`<div style="font-size:12px;color:var(--txt3);margin-top:3px">${m.notes}</div>`:''}
+          </div>
+          <span class="b ${m.priority==='High'?'b-red':'b-amb'}">${m.priority}</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--bdr)">
+          <select style="font-size:13px;width:auto;padding:7px 12px" onchange="updM(${m.id},this.value)">
+            ${['Open','In progress','Closed'].map(s=>`<option ${s===m.status?'selected':''}>${s}</option>`).join('')}
+          </select>
+          <button class="btn btn-sm btn-d" onclick="del('maintenance',${m.id})">Remove</button>
+        </div>
+      </div>`).join('');
+}
+function updM(id,s){const m=S.maintenance.find(x=>x.id===id);if(m)m.status=s;}
+
+// --- Documents ----------------------------------------------------------------
+function rDocs(){
+  const ico={Lease:'\u1f4c4',Insurance:'\u1f6e1\ufe0f',Inspection:'\u1f50d',Invoice:'\u1f9fe',Other:'\u1f4cb'};
+  document.getElementById('doc-grid').innerHTML=S.documents.map(d=>`
+    <div style="background:var(--sur);border:1px solid var(--bdr);border-radius:var(--r);padding:14px">
+      <div style="font-size:24px;margin-bottom:8px">${ico[d.type]||'\u1f4cb'}</div>
+      <div style="font-size:13px;font-weight:600;margin-bottom:2px;line-height:1.3">${d.name}</div>
+      <div style="font-size:11px;color:var(--txt2);margin-bottom:8px">${d.prop}</div>
+      <span class="b b-blue" style="font-size:10px">${d.type}</span>
+    </div>`).join('')||'<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--txt3)">No documents</div>';
+}
+
+// --- Delete -------------------------------------------------------------------
+function del(col, id) {
+  // confirm() is blocked in Samsung Internet when file is opened locally
+  // Use a small inline modal instead
+  const names = {properties:'property', tenants:'tenant', leases:'lease', 
+                 expenses:'expense', maintenance:'request', documents:'document', payments:'payment'};
+  const label = names[col] || 'item';
+  document.getElementById('modal-root').innerHTML = `
+    <div class="mo" onclick="if(event.target===this)document.getElementById('modal-root').innerHTML=''">
+      <div class="mo-box" style="padding:24px 16px">
+        <div class="mo-pill"></div>
+        <div style="font-size:17px;font-weight:700;margin-bottom:8px">Remove ${label}?</div>
+        <div style="font-size:14px;color:var(--txt2);margin-bottom:20px">This cannot be undone.</div>
+        <div style="display:flex;gap:10px">
+          <button class="btn" style="flex:1;font-size:15px;padding:13px" onclick="document.getElementById('modal-root').innerHTML=''">Cancel</button>
+          <button class="btn btn-d" style="flex:1;font-size:15px;padding:13px" onclick="document.getElementById('modal-root').innerHTML='';S['${col}']=S['${col}'].filter(x=>x.id!==${id});render(curPage);saveData();">Remove</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+// --- Modals -------------------------------------------------------------------
+const pSel=id=>{const e=document.getElementById(id);if(e)e.innerHTML='<option value="">Select property\u2026</option>'+S.properties.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');};
+const tSel=id=>{const e=document.getElementById(id);if(e)e.innerHTML='<option value="">Select tenant\u2026</option>'+S.tenants.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');};
+
+const mT={
+  property:()=>`<div class="mo-pill"></div><h3>Add property</h3>
+    <div class="fg"><label>Name *</label><input id="f0" placeholder="e.g. 12 Rose St"/></div>
+    <div class="fg"><label>Address</label><input id="f1" placeholder="Full address"/></div>
+    <div class="fr"><div class="fg"><label>Type</label><select id="f2"><option>Apartment</option><option>House</option><option>Townhouse</option><option>Studio</option></select></div><div class="fg"><label>Status</label><select id="f3"><option>Vacant</option><option>Occupied</option></select></div></div>
+    <div class="fr"><div class="fg"><label>Bedrooms</label><input id="f4" type="number" placeholder="2"/></div><div class="fg"><label>Bathrooms</label><input id="f5" type="number" placeholder="1"/></div></div>
+    <div class="fg"><label>Monthly rent (R)</label><input id="f6" type="number" placeholder="10000"/></div>
+    <div class="mo-foot"><button class="btn" onclick="cm()">Cancel</button><button class="btn btn-p" onclick="svProp()">Save</button></div>`,
+  tenant:()=>`<div class="mo-pill"></div><h3>Add tenant</h3>
+    <div class="fg"><label>Full name *</label><input id="f0" placeholder="First Last"/></div>
+    <div class="fr"><div class="fg"><label>Email</label><input id="f1" type="email"/></div><div class="fg"><label>Phone</label><input id="f2"/></div></div>
+    <div class="fg"><label>Property</label><select id="f3"></select></div>
+    <div class="fg"><label>Status</label><select id="f4"><option>Active</option><option>Inactive</option></select></div>
+    <div class="mo-foot"><button class="btn" onclick="cm()">Cancel</button><button class="btn btn-p" onclick="svTen()">Save</button></div>`,
+  lease:()=>`<div class="mo-pill"></div><h3>Add lease</h3>
+    <div class="fg"><label>Property *</label><select id="f0"></select></div>
+    <div class="fg"><label>Tenant</label><select id="f1"></select></div>
+    <div class="fr"><div class="fg"><label>Start</label><input id="f2" type="date"/></div><div class="fg"><label>End</label><input id="f3" type="date"/></div></div>
+    <div class="fr"><div class="fg"><label>Rent (R)</label><input id="f4" type="number"/></div><div class="fg"><label>Esc %</label><input id="f4b" type="number" placeholder="8"/></div></div>
+    <div class="fg"><label>Status</label><select id="f5"><option>Active</option><option>Pending</option><option>Expired</option></select></div>
+    <div class="mo-foot"><button class="btn" onclick="cm()">Cancel</button><button class="btn btn-p" onclick="svLea()">Save</button></div>`,
+  maintenance:()=>`<div class="mo-pill"></div><h3>New request</h3>
+    <div class="fg"><label>Property *</label><select id="f0"></select></div>
+    <div class="fg"><label>Issue *</label><input id="f1" placeholder="Brief description"/></div>
+    <div class="fg"><label>Priority</label><select id="f2"><option>Low</option><option>Medium</option><option>High</option></select></div>
+    <div class="fg"><label>Notes</label><textarea id="f3" placeholder="Additional details\u2026"></textarea></div>
+    <div class="mo-foot"><button class="btn" onclick="cm()">Cancel</button><button class="btn btn-p" onclick="svMaint()">Save</button></div>`,
+  expense:()=>`<div class="mo-pill"></div><h3>Add expense</h3>
+    <div class="fg"><label>Category</label><select id="f0"><option>Repairs</option><option>Insurance</option><option>Rates</option><option>Bond</option><option>Admin</option><option>Agent fees</option><option>Garden</option><option>Other</option></select></div>
+    <div class="fg"><label>Description</label><input id="f1" placeholder="What was this for?"/></div>
+    <div class="fr"><div class="fg"><label>Amount (R)</label><input id="f2" type="number"/></div><div class="fg"><label>Property</label><select id="f3b"></select></div></div>
+    <div class="mo-foot"><button class="btn" onclick="cm()">Cancel</button><button class="btn btn-p" onclick="svExp()">Save</button></div>`,
+  document:()=>`<div class="mo-pill"></div><h3>Add document</h3>
+    <div class="fg"><label>Name *</label><input id="f0" placeholder="e.g. Lease 2025"/></div>
+    <div class="fr"><div class="fg"><label>Type</label><select id="f1"><option>Lease</option><option>Insurance</option><option>Inspection</option><option>Invoice</option><option>Other</option></select></div><div class="fg"><label>Date</label><input id="f2" type="date"/></div></div>
+    <div class="fg"><label>Property</label><input id="f3" placeholder="Property name or All"/></div>
+    <div class="mo-foot"><button class="btn" onclick="cm()">Cancel</button><button class="btn btn-p" onclick="svDoc()">Save</button></div>`
+};
+
+function om(type){
+  document.getElementById('modal-root').innerHTML=`<div class="mo" onclick="if(event.target===this)cm()"><div class="mo-box">${mT[type]()}</div></div>`;
+  if(type==='tenant')pSel('f3');
+  if(type==='lease'){pSel('f0');tSel('f1');}
+  if(type==='maintenance')pSel('f0');
+  if(type==='expense')pSel('f3b');
+  const d=document.getElementById('f2');if(d&&d.type==='date')d.value=today();
+}
+function cm(){document.getElementById('modal-root').innerHTML='';}
+
+function svProp(){const n=document.getElementById('f0').value.trim();if(!n){alert('Name required');return;}S.properties.push({id:Date.now(),name:n,address:document.getElementById('f1').value,type:document.getElementById('f2').value,status:document.getElementById('f3').value,bed:parseInt(document.getElementById('f4').value)||0,bath:parseInt(document.getElementById('f5').value)||0,rent:parseFloat(document.getElementById('f6').value)||0});cm();rProps();saveData();}
+function svTen(){const n=document.getElementById('f0').value.trim();if(!n){alert('Name required');return;}S.tenants.push({id:Date.now(),name:n,email:document.getElementById('f1').value,phone:document.getElementById('f2').value,propId:parseInt(document.getElementById('f3').value)||null,status:document.getElementById('f4').value});cm();rTen();saveData();}
+function svLea(){const pId=parseInt(document.getElementById('f0').value);if(!pId){alert('Select property');return;}const end=document.getElementById('f3').value;const d=daysUntil(end);S.leases.push({id:Date.now(),propId:pId,tenId:parseInt(document.getElementById('f1').value)||null,start:document.getElementById('f2').value,end,rent:parseFloat(document.getElementById('f4').value)||0,escalation:parseFloat(document.getElementById('f4b').value)||null,status:d!==null&&d<0?'Expired':'Active'});cm();rLea();saveData();}
+function svMaint(){const pId=parseInt(document.getElementById('f0').value),issue=document.getElementById('f1').value.trim();if(!pId||!issue){alert('Property and issue required');return;}S.maintenance.push({id:Date.now(),propId:pId,issue,priority:document.getElementById('f2').value,status:'Open',date:today(),notes:document.getElementById('f3').value});cm();rMaint();saveData();}
+function svExp(){const amt=parseFloat(document.getElementById('f2').value);if(!amt){alert('Amount required');return;}S.expenses.push({id:Date.now(),cat:document.getElementById('f0').value,desc:document.getElementById('f1').value,amount:amt,date:today(),propId:parseInt(document.getElementById('f3b').value)||null});cm();rExp();saveData();}
+function svDoc(){const n=document.getElementById('f0').value.trim();if(!n){alert('Name required');return;}S.documents.push({id:Date.now(),name:n,type:document.getElementById('f1').value,date:document.getElementById('f2').value,prop:document.getElementById('f3').value||'All'});cm();rDocs();saveData();}
+
+// --- Lease upload helpers -----------------------------------------------------
+function importLease(){
+  const propId=parseInt(document.getElementById('ex-prop').value)||null;
+  const tenName=document.getElementById('ex-tenant').value.trim();
+  const rent=parseFloat(document.getElementById('ex-rent').value)||0;
+  if(!rent){alert('Rent required');return;}
+  let tenId=null;
+  if(tenName){let t=S.tenants.find(x=>x.name.toLowerCase()===tenName.toLowerCase());if(!t){t={id:Date.now(),name:tenName,email:'',phone:'',propId,status:'Active'};S.tenants.push(t);}tenId=t.id;}
+  const end=document.getElementById('ex-end').value;const d=daysUntil(end);
+  S.leases.push({id:Date.now(),propId,tenId,tenantName:tenName,start:document.getElementById('ex-start').value,end,rent,escalation:parseFloat(document.getElementById('ex-esc').value)||null,deposit:parseFloat(document.getElementById('ex-deposit').value)||null,noticeDays:parseInt(document.getElementById('ex-notice').value)||null,notes:document.getElementById('ex-notes').value,status:d!==null&&d<0?'Expired':'Active'});
+  S.documents.push({id:Date.now()+1,name:`${tenName||'Tenant'} \u2014 Lease${propId?' ('+pn(propId)+')':''}`,type:'Lease',prop:propId?pn(propId):'Unknown',date:document.getElementById('ex-start').value||today()});
+  resetLeaseUpload();ltab(document.querySelector('#pg-leases .tab'),'l-list','l-up');rLea();saveData();
+  alert('\u2705 Lease saved');
+}
+function resetLeaseUpload(){
+  document.getElementById('lease-dz').style.display='block';
+  document.getElementById('lease-proc').style.display='none';
+  document.getElementById('lease-extracted').style.display='none';
+  if(document.getElementById('lease-f'))document.getElementById('lease-f').value='';
+}
+
+// --- Sync UI ------------------------------------------------------------------
+function setSyncUI(status,msg){
+  const el=document.getElementById('sync-status');
+  if(!el)return;
+  const c={saving:'var(--amb)',loading:'var(--amb)',saved:'var(--grn)',error:'var(--red)',idle:'var(--txt3)'};
+  const i={saving:'\u23f3',loading:'\u23f3',saved:'\u2705',error:'\u26a0\ufe0f',idle:''};
+  el.textContent=(i[status]||'')+' '+msg;
+  el.style.color=c[status]||'var(--txt3)';
+}
+
+// --- Desktop sidebar show/hide ------------------------------------------------
+function initLayout(){
+  const dsb=document.querySelector('.dsb');
+  if(window.innerWidth>=768) dsb.style.display='flex';
+  else dsb.style.display='none';
+}
+window.addEventListener('resize',initLayout);
+
+// --- Bank Statement Upload ----------------------------------------------------
+let parsedTxs = [];
+
+
+
+
+
+
+
+// [old showTxResults removed]
+
+
+function toggleAllTx(chk) {
+  document.querySelectorAll('.tx-chk').forEach(c => c.checked = chk.checked);
+}
+
+function importSelected() {
+  const checked = [...document.querySelectorAll('.tx-chk:checked')];
+  if (checked.length === 0) { alert('No transactions selected'); return; }
+
+  let imported = 0, skipped = 0;
+  checked.forEach(chk => {
+    const i = parseInt(chk.dataset.i);
+    const tx = parsedTxs[i];
+    const propId = parseInt(document.getElementById(`tx-prop-${i}`).value) || null;
+    const tenantName = document.getElementById(`tx-tenant-${i}`).value.trim();
+
+    // Check for duplicate (same date + amount + propId)
+    const isDupe = S.payments.some(p =>
+      p.date === tx.date &&
+      Math.abs(Number(p.amount) - tx.amount) < 1 &&
+      p.propId === propId
+    );
+    if (isDupe) { skipped++; return; }
+
+    // Find or create tenant
+    let tenId = null;
+    if (tenantName) {
+      let tenant = S.tenants.find(t => t.name.toLowerCase() === tenantName.toLowerCase());
+      if (!tenant && propId) {
+        tenant = { id: Date.now() + imported, name: tenantName, email: '', phone: '', propId, status: 'Active' };
+        S.tenants.push(tenant);
+      }
+      if (tenant) tenId = tenant.id;
+    }
+
+    S.payments.push({
+      id: Date.now() + imported,
+      tenId, propId,
+      amount: tx.amount,
+      date: tx.date,
+      method: 'EFT',
+      status: 'Paid',
+      notes: tx.description
+    });
+    imported++;
+  });
+
+  document.getElementById('import-feedback').innerHTML =
+    `<span style="color:var(--green);font-weight:600">\u2705 ${imported} payment${imported!==1?'s':''} imported</span>` +
+    (skipped ? ` <span style="color:var(--text2)">(${skipped} skipped \u2014 already recorded)</span>` : '');
+
+  renderRent();
+  saveData();
+
+  setTimeout(() => {
+    resetUpload();
+    setTab(document.querySelector('.tab'), 'rent-hist', 'rent-form', 'rent-upload');
+  }, 2000);
+}
+
+function resetUpload() {
+  parsedTxs = [];
+  document.getElementById('upload-drop').style.display = 'block';
+  document.getElementById('upload-processing').style.display = 'none';
+  document.getElementById('upload-results').style.display = 'none';
+  document.getElementById('stmt-file').value = '';
+  document.getElementById('import-feedback').textContent = '';
+}
+
+// --- Agent Statement Upload ---------------------------------------------------
+let agentLines = [];
+
+// [old handleAgentFile removed - used agent-tbody]
+
+
+function toggleAllAgent(chk) {
+  document.querySelectorAll('.agent-chk').forEach(c => c.checked = chk.checked);
+}
+
+function importAgentStatement() {
+  const checked = [...document.querySelectorAll('.agent-chk:checked')];
+  if (checked.length === 0) { alert('No lines selected'); return; }
+
+  let imported = 0, skipped = 0;
+  const stmtDate = document.getElementById('agent-period-label').textContent.match(/\d{4}-\d{2}-\d{2}/)?.[0] || today();
+
+  checked.forEach(chk => {
+    const i = parseInt(chk.dataset.i);
+    const line = agentLines[i];
+    const propId = parseInt(document.getElementById(`agent-prop-${i}`).value) || null;
+
+    // Record rent received as payment
+    const isDupe = S.payments.some(p =>
+      p.date === stmtDate &&
+      Math.abs(Number(p.amount) - line.rentCollected) < 1 &&
+      p.propId === propId
+    );
+    if (isDupe) { skipped++; return; }
+
+    // Find/create tenant
+    let tenId = null;
+    if (line.tenantName) {
+      let t = S.tenants.find(x => x.name.toLowerCase() === line.tenantName.toLowerCase());
+      if (!t && propId) {
+        t = { id: Date.now() + imported, name: line.tenantName, email:'', phone:'', propId, status:'Active' };
+        S.tenants.push(t);
+      }
+      if (t) tenId = t.id;
+    }
+
+    // Rent collected payment
+    S.payments.push({
+      id: Date.now() + imported,
+      tenId, propId,
+      amount: line.rentCollected,
+      date: stmtDate,
+      method: 'Agent',
+      status: 'Paid',
+      notes: `Agent: ${document.getElementById('agent-name-label').textContent}`
+    });
+
+    // Agent fee as expense
+    if (line.agentFee > 0) {
+      S.expenses.push({
+        id: Date.now() + imported + 1000,
+        cat: 'Agent fees',
+        desc: `Agent fee \u2014 ${line.propertyDescription}${line.agentFeePct ? ` (${line.agentFeePct}%)` : ''}`,
+        amount: line.agentFee,
+        date: stmtDate,
+        propId
+      });
+    }
+
+    // Other deductions as expenses
+    if (line.otherDeductions > 0) {
+      S.expenses.push({
+        id: Date.now() + imported + 2000,
+        cat: 'Repairs',
+        desc: line.otherDeductionDetails || `Deductions \u2014 ${line.propertyDescription}`,
+        amount: line.otherDeductions,
+        date: stmtDate,
+        propId
+      });
+    }
+
+    imported++;
+  });
+
+  document.getElementById('agent-import-feedback').innerHTML =
+    `<span style="color:var(--green);font-weight:600">\u2705 ${imported} propert${imported!==1?'ies':'y'} imported</span>` +
+    (skipped ? ` <span style="color:var(--text2)">(${skipped} skipped \u2014 already recorded)</span>` : '');
+
+  renderRent();
+  renderFinances();
+  saveData();
+
+  setTimeout(() => {
+    resetAgentUpload();
+    setTab(document.querySelector('#page-rent .tab'), 'rent-hist', 'rent-form', 'rent-upload', 'rent-agent');
+  }, 2000);
+}
+
+function resetAgentUpload() {
+  agentLines = [];
+  document.getElementById('agent-drop').style.display = 'block';
+  document.getElementById('agent-processing').style.display = 'none';
+  document.getElementById('agent-summary').style.display = 'none';
+  document.getElementById('agent-file').value = '';
+  document.getElementById('agent-import-feedback').textContent = '';
+}
+
+// --- Insurance Upload ---------------------------------------------------------
+let insurancePolicies = [];
+
+// [old handleInsuranceFile removed - used ins-tbody]
+
+
+function toggleAllIns(chk) { document.querySelectorAll('.ins-chk').forEach(c=>c.checked=chk.checked); }
+
+function importInsurance() {
+  const checked = [...document.querySelectorAll('.ins-chk:checked')];
+  if (!checked.length) { alert('No policies selected'); return; }
+  let updated = 0, skipped = 0;
+
+  checked.forEach(chk => {
+    const i = parseInt(chk.dataset.i);
+    const pol = insurancePolicies[i];
+    const propId = parseInt(document.getElementById(`ins-prop-${i}`)?.value)||null;
+    if (!propId) { skipped++; return; }
+
+    const prop = S.properties.find(p=>p.id===propId);
+    const monthly = pol.monthlyPremium || (pol.annualPremium ? Math.round(pol.annualPremium/12*100)/100 : 0);
+    if (!monthly) { skipped++; return; }
+
+    // Update insurer on property record
+    if (prop && document.getElementById('ins-insurer-label').textContent)
+      prop.insurance = document.getElementById('ins-insurer-label').textContent.split(' \u2014 ')[0];
+
+    // Update or create insurance expense
+    const expIdx = S.expenses.findIndex(e=>e.cat==='Insurance'&&e.propId===propId);
+    const desc = `${prop?.name||'Property'} \u2014 ${pol.coverType||'building insurance'} (${document.getElementById('ins-insurer-label').textContent.split(' \u2014 ')[0]})`;
+    if (expIdx >= 0) {
+      S.expenses[expIdx].amount = monthly;
+      S.expenses[expIdx].desc   = desc;
+    } else {
+      S.expenses.push({ id:Date.now()+updated, cat:'Insurance', desc, amount:monthly, date:today(), propId });
+    }
+
+    // Store policy details on property
+    if (prop) {
+      prop.insurancePremiumMonthly = monthly;
+      prop.insuranceSumInsured     = pol.sumInsured;
+      prop.insuranceRenewal        = pol.renewalDate;
+      prop.insuranceExcess         = pol.excess;
+    }
+    updated++;
+  });
+
+  document.getElementById('ins-feedback').innerHTML =
+    `<span style="color:var(--green);font-weight:600">\u2705 ${updated} polic${updated!==1?'ies':'y'} updated</span>` +
+    (skipped?` <span style="color:var(--text2)">(${skipped} skipped)</span>`:'');
+
+  renderExpensesOverview();
+  renderFinances();
+  saveData();
+  setTimeout(()=>{ resetInsuranceUpload(); setExpTab(document.querySelector('#page-expenses .tab'),'exp-overview','exp-insurance','exp-municipal'); }, 2000);
+}
+
+function resetInsuranceUpload() {
+  insurancePolicies = [];
+  ['ins-drop','ins-processing','ins-results'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display=id==='ins-drop'?'block':'none'; });
+  if(document.getElementById('ins-file')) document.getElementById('ins-file').value='';
+  if(document.getElementById('ins-feedback')) document.getElementById('ins-feedback').textContent='';
+}
+
+// --- Municipal Upload ---------------------------------------------------------
+let municipalAccounts = [];
+
+// [old handleMunicipalFile removed - used mun-tbody]
+
+
+function toggleAllMun(chk) { document.querySelectorAll('.mun-chk').forEach(c=>c.checked=chk.checked); }
+
+function importMunicipal() {
+  const checked = [...document.querySelectorAll('.mun-chk:checked')];
+  if (!checked.length) { alert('No accounts selected'); return; }
+  let updated = 0, skipped = 0;
+
+  checked.forEach(chk => {
+    const i = parseInt(chk.dataset.i);
+    const acc = municipalAccounts[i];
+    const propId = parseInt(document.getElementById(`mun-prop-${i}`)?.value)||null;
+    if (!propId||!acc.totalMonthly) { skipped++; return; }
+    const prop = S.properties.find(p=>p.id===propId);
+
+    // Build detailed expense - split into rates and utilities
+    const council = document.getElementById('mun-council-label').textContent.split(' \u2014 ')[0];
+
+    // Rates & taxes
+    if (acc.ratesAndTaxes > 0) {
+      const idx = S.expenses.findIndex(e=>e.cat==='Rates'&&e.propId===propId&&e.desc.toLowerCase().includes('rates'));
+      const desc = `${prop?.name||'Property'} \u2014 rates & taxes (${council})`;
+      if (idx>=0) { S.expenses[idx].amount=acc.ratesAndTaxes; S.expenses[idx].desc=desc; }
+      else S.expenses.push({id:Date.now()+updated, cat:'Rates', desc, amount:acc.ratesAndTaxes, date:today(), propId});
+    }
+
+    // Water + electricity combined as utilities
+    const utilTotal = (acc.water||0)+(acc.electricity||0)+(acc.refuse||0)+(acc.sewerage||0)+(acc.otherCharges||0);
+    if (utilTotal > 0) {
+      const idx = S.expenses.findIndex(e=>e.cat==='Rates'&&e.propId===propId&&e.desc.toLowerCase().includes('water'));
+      const parts = [acc.water&&`water ${fmt(acc.water)}`,acc.electricity&&`elec ${fmt(acc.electricity)}`,acc.refuse&&`refuse ${fmt(acc.refuse)}`,acc.sewerage&&`sewer ${fmt(acc.sewerage)}`].filter(Boolean).join(', ');
+      const desc = `${prop?.name||'Property'} \u2014 utilities (${parts})`;
+      if (idx>=0) { S.expenses[idx].amount=utilTotal; S.expenses[idx].desc=desc; }
+      else S.expenses.push({id:Date.now()+updated+500, cat:'Rates', desc, amount:utilTotal, date:today(), propId});
+    }
+
+    // Store municipal valuation if found
+    if (prop && acc.propertyValue) prop.municipalValue = acc.propertyValue;
+    updated++;
+  });
+
+  document.getElementById('mun-feedback').innerHTML =
+    `<span style="color:var(--green);font-weight:600">\u2705 ${updated} propert${updated!==1?'ies':'y'} updated</span>` +
+    (skipped?` <span style="color:var(--text2)">(${skipped} skipped)</span>`:'');
+
+  renderExpensesOverview();
+  renderFinances();
+  saveData();
+  setTimeout(()=>{ resetMunicipalUpload(); setExpTab(document.querySelector('#page-expenses .tab'),'exp-overview','exp-insurance','exp-municipal'); }, 2000);
+}
+
+function resetMunicipalUpload() {
+  municipalAccounts = [];
+  ['mun-drop','mun-processing','mun-results'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display=id==='mun-drop'?'block':'none'; });
+  if(document.getElementById('mun-file')) document.getElementById('mun-file').value='';
+  if(document.getElementById('mun-feedback')) document.getElementById('mun-feedback').textContent='';
+}
+
+// --- Cashflow Projection -----------------------------------------------------
+let cfChart = null;
+
+function renderCashflow() {
+  // Read assumptions
+  const years      = parseInt(document.getElementById('cf-years')?.value || 10);
+  const rentEsc    = parseFloat(document.getElementById('cf-rent-esc')?.value || 8) / 100;
+  const expInf     = parseFloat(document.getElementById('cf-exp-inf')?.value || 6) / 100;
+  const propGr     = parseFloat(document.getElementById('cf-prop-gr')?.value || 7) / 100;
+  const vacancyPct = parseFloat(document.getElementById('cf-vacancy')?.value || 5) / 100;
+  const cpi        = parseFloat(document.getElementById('cf-cpi')?.value || 5.5) / 100;
+  const primeRate  = parseFloat(document.getElementById('cf-rate')?.value || 11.25) / 100;
+
+  // Base figures
+  const baseMonthlyRent    = S.properties.reduce((s,p)=>s+Number(p.rent||0),0);
+  const baseMonthlyBond    = S.expenses.filter(e=>e.cat==='Bond').reduce((s,e)=>s+Number(e.amount),0);
+  const baseMonthlyNonBond = S.expenses.filter(e=>e.cat!=='Bond').reduce((s,e)=>s+Number(e.amount),0);
+  const basePortfolioVal   = S.properties.reduce((s,p)=>s+Number(p.fmv||0),0);
+  const baseTotalBond      = S.properties.reduce((s,p)=>s+Number(p.bond||0),0);
+
+  // Standard amortisation: monthly payment given balance, annual rate, remaining months
+  function monthlyPayment(balance, annualRate, months) {
+    if (balance <= 0 || months <= 0) return 0;
+    const r = annualRate / 12;
+    if (r === 0) return balance / months;
+    return balance * (r * Math.pow(1+r, months)) / (Math.pow(1+r, months) - 1);
+  }
+
+  // Estimate remaining term from current outstanding balance
+  function estimateRemainingMonths(balance, annualRate, currentMonthlyPmt) {
+    if (currentMonthlyPmt <= 0 || balance <= 0) return 240;
+    const r = annualRate / 12;
+    if (r === 0) return Math.round(balance / currentMonthlyPmt);
+    const arg = 1 - (r * balance) / currentMonthlyPmt;
+    if (arg <= 0) return 360;
+    return Math.max(12, Math.round(-Math.log(arg) / Math.log(1 + r)));
+  }
+
+  // Recalculate monthly bond payment at the chosen prime rate on current balances
+  const remainingMonths  = estimateRemainingMonths(baseTotalBond, primeRate, baseMonthlyBond);
+  const newMonthlyBond   = monthlyPayment(baseTotalBond, primeRate, remainingMonths);
+
+  let bondBalance = baseTotalBond;
+  const rows = [];
+  let cumCashflow = 0;
+
+  for (let y = 1; y <= years; y++) {
+    const monthsLeft = Math.max(1, remainingMonths - (y - 1) * 12);
+    const monthlyPmt = monthlyPayment(bondBalance, primeRate, monthsLeft);
+    const annualBondRepayment = monthlyPmt * 12;
+
+    // Amortise month by month at the fixed prime rate
+    let bal = bondBalance;
+    const r = primeRate / 12;
+    for (let m = 0; m < 12 && bal > 0; m++) {
+      const interest  = bal * r;
+      const principal = Math.min(bal, Math.max(0, monthlyPmt - interest));
+      bal = Math.max(0, bal - principal);
+    }
+    bondBalance = bal;
+
+    // Non-bond expenses inflate
+    const annualNonBond = baseMonthlyNonBond * 12 * Math.pow(1 + expInf, y);
+    const expenses      = annualBondRepayment + annualNonBond;
+
+    const grossRent   = baseMonthlyRent * 12 * Math.pow(1 + rentEsc, y);
+    const vacancyLoss = grossRent * vacancyPct;
+    const netRent     = grossRent - vacancyLoss;
+    const netCashflow = netRent - expenses;
+    const portVal     = basePortfolioVal * Math.pow(1 + propGr, y);
+    const netEquity   = portVal - bondBalance;
+    const yieldOnCost = basePortfolioVal > 0 ? (netRent / basePortfolioVal * 100) : 0;
+    const realCashflow = netCashflow / Math.pow(1 + cpi, y);
+
+    cumCashflow += netCashflow;
+
+    rows.push({
+      y, grossRent, vacancyLoss, netRent,
+      annualBondRepayment, annualNonBond, expenses,
+      netCashflow, realCashflow, portVal,
+      totalBond: bondBalance, netEquity, yieldOnCost, cumCashflow
+    });
+  }
+
+  // Summary metrics
+  const lastRow = rows[rows.length - 1];
+  const firstRow = rows[0];
+  const monthlyBondAtRate = newMonthlyBond;
+  const bondDiff = monthlyBondAtRate - baseMonthlyBond;
+  document.getElementById('cf-metrics').innerHTML = `
+    <div class="metric">
+      <div class="metric-label">Year ${years} rent roll</div>
+      <div class="metric-value mv-green" style="font-size:16px">${fmt(lastRow.netRent/12)}/mo</div>
+      <div class="metric-sub">Up from ${fmt(firstRow.netRent/12)}/mo in year 1</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Bond repayment at ${(primeRate*100).toFixed(2)}%</div>
+      <div class="metric-value ${bondDiff>0?'mv-red':bondDiff<0?'mv-green':'mv-blue'}" style="font-size:16px">${fmt(monthlyBondAtRate)}/mo</div>
+      <div class="metric-sub">${bondDiff===0?'Same as current':bondDiff>0?`R${fmt(Math.abs(bondDiff))} more than current`:`R${fmt(Math.abs(bondDiff))} less than current`}</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Cumulative cashflow</div>
+      <div class="metric-value ${cumCashflow>=0?'mv-green':'mv-red'}" style="font-size:16px">${fmt(cumCashflow)}</div>
+      <div class="metric-sub">Over ${years} years (nominal)</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Year ${years} net equity</div>
+      <div class="metric-value mv-blue" style="font-size:16px">${fmt(lastRow.netEquity)}</div>
+      <div class="metric-sub">Portfolio: ${fmt(lastRow.portVal)}</div>
+    </div>`;
+
+  // Table
+  document.getElementById('cf-tbody').innerHTML = rows.map((r,i) => {
+    const isNeg = r.netCashflow < 0;
+    const isRealNeg = r.realCashflow < 0;
+    return `<tr style="${i%2===0?'background:var(--surface2)':''}">
+      <td style="font-weight:600">${new Date().getFullYear() + r.y}</td>
+      <td style="color:var(--green)">${fmt(r.grossRent)}</td>
+      <td style="color:var(--red);font-size:12px">(${fmt(r.vacancyLoss)})</td>
+      <td style="font-weight:600">${fmt(r.netRent)}</td>
+      <td style="color:var(--text2)">${fmt(r.annualBondRepayment)}</td>
+      <td style="color:var(--text2)">${fmt(r.annualNonBond)}</td>
+      <td style="color:var(--text2)">${fmt(r.expenses)}</td>
+      <td style="font-weight:700;color:${isNeg?'var(--red)':'var(--green)'}">${fmt(r.netCashflow)}</td>
+      <td style="font-weight:600;color:${isRealNeg?'var(--red)':'var(--accent)'};" title="In today's money (deflated by CPI)">${fmt(r.realCashflow)} <span style="font-size:10px;opacity:0.6">real</span></td>
+      <td>${fmt(r.portVal)}</td>
+      <td style="color:var(--text2)">${fmt(r.totalBond)}</td>
+      <td style="font-weight:600;color:var(--accent)">${fmt(r.netEquity)}</td>
+      <td style="color:var(--amber)">${r.yieldOnCost.toFixed(1)}%</td>
+    </tr>`;
+  }).join('');
+
+  // Chart
+  drawCashflowChart(rows);
+}
+
+function drawCashflowChart(rows) {
+  const canvas = document.getElementById('cf-chart');
+  if (!canvas) return;
+
+  // Load Chart.js if not already loaded
+  if (typeof Chart === 'undefined') {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js';
+    script.onload = () => _drawChart(rows);
+    document.head.appendChild(script);
+  } else {
+    _drawChart(rows);
+  }
+}
+
+function _drawChart(rows) {
+  const canvas = document.getElementById('cf-chart');
+  if (!canvas) return;
+  if (cfChart) { cfChart.destroy(); cfChart = null; }
+
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const gridColor = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+  const textColor = isDark ? '#9ca3af' : '#6b7280';
+
+  const labels = rows.map(r => new Date().getFullYear() + r.y);
+
+  cfChart = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Net cashflow (nominal)',
+          data: rows.map(r => Math.round(r.netCashflow)),
+          backgroundColor: rows.map(r => r.netCashflow >= 0 ? 'rgba(22,163,74,0.75)' : 'rgba(220,38,38,0.7)'),
+          borderRadius: 4,
+          order: 2,
+          yAxisID: 'y'
+        },
+        {
+          label: 'Real cashflow (today\'s R)',
+          data: rows.map(r => Math.round(r.realCashflow)),
+          type: 'line',
+          borderColor: '#7c3aed',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          pointRadius: 3,
+          pointBackgroundColor: '#7c3aed',
+          fill: false,
+          tension: 0.3,
+          order: 1,
+          yAxisID: 'y'
+        },
+        {
+          label: 'Portfolio value',
+          data: rows.map(r => Math.round(r.portVal)),
+          type: 'line',
+          borderColor: '#2563eb',
+          backgroundColor: 'rgba(37,99,235,0.08)',
+          borderWidth: 2,
+          pointRadius: 3,
+          fill: false,
+          tension: 0.3,
+          order: 1,
+          yAxisID: 'y2'
+        },
+        {
+          label: 'Total bond',
+          data: rows.map(r => Math.round(r.totalBond)),
+          type: 'line',
+          borderColor: '#d97706',
+          backgroundColor: 'transparent',
+          borderWidth: 1.5,
+          borderDash: [5,4],
+          pointRadius: 2,
+          fill: false,
+          tension: 0.3,
+          order: 1,
+          yAxisID: 'y2'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.dataset.label}: R ${Math.round(ctx.raw).toLocaleString('en-ZA')}`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } },
+        y: {
+          position: 'left',
+          grid: { color: gridColor },
+          ticks: { color: textColor, font: { size: 11 },
+            callback: v => 'R ' + (Math.abs(v)>=1000000 ? (v/1000000).toFixed(1)+'M' : (v/1000).toFixed(0)+'k')
+          },
+          title: { display: true, text: 'Annual cashflow', color: textColor, font: { size: 11 } }
+        },
+        y2: {
+          position: 'right',
+          grid: { drawOnChartArea: false },
+          ticks: { color: textColor, font: { size: 11 },
+            callback: v => 'R ' + (v>=1000000 ? (v/1000000).toFixed(1)+'M' : (v/1000).toFixed(0)+'k')
+          },
+          title: { display: true, text: 'Portfolio value', color: textColor, font: { size: 11 } }
+        }
+      }
+    }
+  });
+}
+
+// --- Property Tab + Mortgage Upload ------------------------------------------
+function setPropTab(el, show, hide) {
+  document.querySelectorAll('#page-properties .tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(show).style.display = 'block';
+  document.getElementById(hide).style.display = 'none';
+  if (show === 'props-list-tab') renderProperties();
+}
+
+let mortgageBonds = [];
+
+// [old handleMortgageFile removed - used mort-tbody]
+
+
+
+// [old updateMortChanges removed - used mort-changes]
+
+
+function toggleAllMort(chk) {
+  document.querySelectorAll('.mort-chk').forEach(c => { c.checked = chk.checked; });
+  updateMortChanges();
+}
+
+function importMortgages() {
+  const checked = [...document.querySelectorAll('.mort-chk:checked')];
+  if (!checked.length) { alert('No bonds selected'); return; }
+  let updated = 0, skipped = 0;
+
+  checked.forEach(chk => {
+    const i      = parseInt(chk.dataset.i);
+    const bond   = mortgageBonds[i];
+    const propId = parseInt(document.getElementById(`mort-prop-${i}`)?.value)||null;
+    if (!propId) { skipped++; return; }
+    const prop   = S.properties.find(p=>p.id===propId);
+    if (!prop)   { skipped++; return; }
+
+    // Update property record
+    if (bond.outstandingBalance) {
+      prop.bond   = bond.outstandingBalance;
+      prop.equity = Math.max(0, (prop.fmv||0) - bond.outstandingBalance);
+    }
+    if (bond.interestRate)       prop.interestRate      = bond.interestRate;
+    if (bond.remainingTermMonths) prop.remainingTermMths = bond.remainingTermMonths;
+    if (bond.accountNumber)      prop.bondAccountNo     = bond.accountNumber;
+
+    // Update or create bond expense
+    if (bond.monthlyRepayment) {
+      const expIdx = S.expenses.findIndex(e=>e.cat==='Bond'&&e.propId===propId);
+      const desc = `${prop.name} \u2014 bond (${bond.interestRate||'?'}% \u00b7 ${bond.accountNumber||''})`;
+      if (expIdx >= 0) {
+        S.expenses[expIdx].amount = bond.monthlyRepayment;
+        S.expenses[expIdx].desc   = desc;
+      } else {
+        S.expenses.push({ id:Date.now()+updated, cat:'Bond', desc, amount:bond.monthlyRepayment, date:today(), propId });
+      }
+    }
+    updated++;
+  });
+
+  document.getElementById('mort-feedback').innerHTML =
+    `<span style="color:var(--green);font-weight:600">\u2705 ${updated} propert${updated!==1?'ies':'y'} updated</span>` +
+    (skipped ? ` <span style="color:var(--text2)">(${skipped} skipped \u2014 no match)</span>` : '');
+
+  renderProperties();
+  renderFinances();
+  saveData();
+
+  setTimeout(() => {
+    resetMortgageUpload();
+    setPropTab(document.querySelector('#page-properties .tab'), 'props-list-tab', 'props-mortgage-tab');
+  }, 2000);
+}
+
+function resetMortgageUpload() {
+  mortgageBonds = [];
+  document.getElementById('mort-dz').style.display = 'block';
+  document.getElementById('mort-proc').style.display = 'none';
+  document.getElementById('mort-res').style.display = 'none';
+  if (document.getElementById('mort-f')) document.getElementById('mort-f').value = '';
+  if (document.getElementById('mort-feedback')) document.getElementById('mort-feedback').textContent = '';
+}
+
+// --- Storage (localStorage) ---------------------------------------------------
+const STORAGE_KEY = 'propmanager-data';
+
+function setSyncUI(status, msg) {
+  const el = document.getElementById('sync-status');
+  if (!el) return;
+  const colors = {saving:'var(--amb)',loading:'var(--amb)',saved:'var(--grn)',error:'var(--red)',idle:'var(--txt3)'};
+  el.textContent = msg;
+  el.style.color = colors[status] || 'var(--txt3)';
+}
+
+function getPayload() {
+  return JSON.stringify({
+    properties:S.properties, units:S.units, tenants:S.tenants,
+    leases:S.leases, payments:S.payments, maintenance:S.maintenance,
+    expenses:S.expenses, documents:S.documents,
+    savedAt:new Date().toISOString()
+  });
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, getPayload());
+    setSyncUI('saved', 'Saved');
+    setTimeout(function() { setSyncUI('idle', ''); }, 2000);
+  } catch(e) {
+    console.error('Save error:', e);
+    setSyncUI('error', 'Save failed');
+  }
+}
+
+function loadData() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) { setSyncUI('idle', ''); return; }
+    var parsed = JSON.parse(raw);
+    if (parsed.properties) S.properties  = parsed.properties;
+    if (parsed.units)      S.units       = parsed.units;
+    if (parsed.tenants)    S.tenants     = parsed.tenants;
+    if (parsed.leases)     S.leases      = parsed.leases;
+    if (parsed.payments)   S.payments    = parsed.payments;
+    if (parsed.maintenance)S.maintenance = parsed.maintenance;
+    if (parsed.expenses)   S.expenses    = parsed.expenses;
+    if (parsed.documents)  S.documents   = parsed.documents;
+    render(curPage);
+    setSyncUI('idle', '');
+  } catch(e) {
+    console.error('Load error:', e);
+    setSyncUI('idle', '');
+  }
+}
+
+// Aliases
+var saveToGoogleDrive = saveData;
+var loadFromGoogleDrive = loadData;
+
+
+// --- Upload display wrappers (mobile-friendly) --------------------------------
+// Patch handleAgentFile to call showAgentResults
+const _origAgent = handleAgentFile;
+
+
+// Patch importAgentStatement to use new DOM ids
+function importAgentStatement() {
+  const checked = [...document.querySelectorAll('.agent-chk:checked')];
+  if(!checked.length){alert('No lines selected');return;}
+  const stmtDate = document.getElementById('agent-period-label').textContent.match(/\d{4}-\d{2}-\d{2}/)?.[0]||today();
+  let imported=0,skipped=0;
+  checked.forEach(chk=>{
+    const i=parseInt(chk.dataset.i);
+    const line=agentLines[i];
+    const propId=parseInt(document.getElementById(`agent-prop-${i}`)?.value)||null;
+    const isDupe=S.payments.some(p=>p.date===stmtDate&&Math.abs(Number(p.amount)-line.rentCollected)<1&&p.propId===propId);
+    if(isDupe){skipped++;return;}
+    let tenId=null;
+    if(line.tenantName){let t=S.tenants.find(x=>x.name.toLowerCase()===line.tenantName.toLowerCase());if(!t&&propId){t={id:Date.now()+imported,name:line.tenantName,email:'',phone:'',propId,status:'Active'};S.tenants.push(t);}if(t)tenId=t.id;}
+    S.payments.push({id:Date.now()+imported,tenId,propId,amount:line.rentCollected,date:stmtDate,method:'Agent',status:'Paid',notes:`Agent: ${document.getElementById('agent-name-label').textContent}`});
+    if(line.agentFee>0) S.expenses.push({id:Date.now()+imported+1000,cat:'Agent fees',desc:`Agent fee \u2014 ${line.propertyDescription}`,amount:line.agentFee,date:stmtDate,propId});
+    if(line.otherDeductions>0) S.expenses.push({id:Date.now()+imported+2000,cat:'Repairs',desc:line.otherDeductionDetails||`Deductions \u2014 ${line.propertyDescription}`,amount:line.otherDeductions,date:stmtDate,propId});
+    imported++;
+  });
+  document.getElementById('agent-import-feedback').innerHTML=`<span style="color:var(--grn);font-weight:600">\u2705 ${imported} imported</span>${skipped?` (${skipped} skipped)`:''}`;
+  rRent();rFin();saveData();
+  setTimeout(()=>{resetAgentUpload();rtab(document.querySelector('#pg-rent .tab'),'r-hist','r-form','r-bank','r-agent');},1800);
+}
+function resetAgentUpload(){
+  agentLines=[];
+  document.getElementById('agent-drop').style.display='block';
+  document.getElementById('agent-processing').style.display='none';
+  document.getElementById('agent-summary').style.display='none';
+  if(document.getElementById('agent-file'))document.getElementById('agent-file').value='';
+}
+
+// Patch mortgage upload to use new DOM ids
+
+
+// Patch insurance upload
+
+
+// Patch municipal upload
+
+
+// Patch importInsurance for new DOM ids
+function importInsurance(){
+  const checked=[...document.querySelectorAll('.ins-chk:checked')];
+  if(!checked.length){alert('No policies selected');return;}
+  let updated=0,skipped=0;
+  checked.forEach(chk=>{
+    const i=parseInt(chk.dataset.i);const pol=insurancePolicies[i];
+    const propId=parseInt(document.getElementById(`ins-prop-${i}`)?.value)||null;
+    if(!propId){skipped++;return;}
+    const prop=S.properties.find(p=>p.id===propId);
+    const monthly=pol.monthlyPremium||(pol.annualPremium?Math.round(pol.annualPremium/12*100)/100:0);
+    if(!monthly){skipped++;return;}
+    if(prop)prop.insurance=document.getElementById('ins-insurer-label').textContent.split(' \u2014 ')[0];
+    const expIdx=S.expenses.findIndex(e=>e.cat==='Insurance'&&e.propId===propId);
+    const desc=`${prop?.name||'Property'} \u2014 ${pol.coverType||'building insurance'} (${document.getElementById('ins-insurer-label').textContent})`;
+    if(expIdx>=0){S.expenses[expIdx].amount=monthly;S.expenses[expIdx].desc=desc;}
+    else S.expenses.push({id:Date.now()+updated,cat:'Insurance',desc,amount:monthly,date:today(),propId});
+    if(prop){prop.insurancePremiumMonthly=monthly;prop.insuranceSumInsured=pol.sumInsured;prop.insuranceRenewal=pol.renewalDate;prop.insuranceExcess=pol.excess;}
+    updated++;
+  });
+  document.getElementById('ins-feedback').innerHTML=`<span style="color:var(--grn);font-weight:600">\u2705 ${updated} updated</span>${skipped?` (${skipped} skipped)`:''}`;
+  rExp();rFin();saveData();
+  setTimeout(()=>{resetInsuranceUpload();etab(document.querySelector('#pg-expenses .tab'),'e-all','e-ins','e-mun');},1800);
+}
+function resetInsuranceUpload(){insurancePolicies=[];document.getElementById('ins-drop').style.display='block';document.getElementById('ins-processing').style.display='none';document.getElementById('ins-results').style.display='none';if(document.getElementById('ins-file'))document.getElementById('ins-file').value='';}
+
+// Patch importMunicipal
+function importMunicipal(){
+  const checked=[...document.querySelectorAll('.mun-chk:checked')];
+  if(!checked.length){alert('No accounts selected');return;}
+  let updated=0,skipped=0;
+  const council=document.getElementById('mun-council-label').textContent.split(' \u2014 ')[0];
+  checked.forEach(chk=>{
+    const i=parseInt(chk.dataset.i);const acc=municipalAccounts[i];
+    const propId=parseInt(document.getElementById(`mun-prop-${i}`)?.value)||null;
+    if(!propId||!acc.totalMonthly){skipped++;return;}
+    const prop=S.properties.find(p=>p.id===propId);
+    if(acc.ratesAndTaxes>0){const idx=S.expenses.findIndex(e=>e.cat==='Rates'&&e.propId===propId&&e.desc.toLowerCase().includes('rates'));const desc=`${prop?.name||'Property'} \u2014 rates & taxes (${council})`;if(idx>=0){S.expenses[idx].amount=acc.ratesAndTaxes;S.expenses[idx].desc=desc;}else S.expenses.push({id:Date.now()+updated,cat:'Rates',desc,amount:acc.ratesAndTaxes,date:today(),propId});}
+    const util=(acc.water||0)+(acc.electricity||0)+(acc.refuse||0)+(acc.sewerage||0)+(acc.otherCharges||0);
+    if(util>0){const parts=[acc.water&&`water ${fmt(acc.water)}`,acc.electricity&&`elec ${fmt(acc.electricity)}`,acc.refuse&&`refuse ${fmt(acc.refuse)}`].filter(Boolean).join(', ');const desc=`${prop?.name||'Property'} \u2014 utilities (${parts})`;const idx=S.expenses.findIndex(e=>e.cat==='Rates'&&e.propId===propId&&e.desc.toLowerCase().includes('water'));if(idx>=0){S.expenses[idx].amount=util;S.expenses[idx].desc=desc;}else S.expenses.push({id:Date.now()+updated+500,cat:'Rates',desc,amount:util,date:today(),propId});}
+    if(prop&&acc.propertyValue)prop.municipalValue=acc.propertyValue;
+    updated++;
+  });
+  document.getElementById('mun-feedback').innerHTML=`<span style="color:var(--grn);font-weight:600">\u2705 ${updated} updated</span>${skipped?` (${skipped} skipped)`:''}`;
+  rExp();rFin();saveData();
+  setTimeout(()=>{resetMunicipalUpload();etab(document.querySelector('#pg-expenses .tab'),'e-all','e-ins','e-mun');},1800);
+}
+function resetMunicipalUpload(){municipalAccounts=[];document.getElementById('mun-drop').style.display='block';document.getElementById('mun-processing').style.display='none';document.getElementById('mun-results').style.display='none';if(document.getElementById('mun-file'))document.getElementById('mun-file').value='';}
+
+// Patch importMortgages
+function importMortgages(){
+  const checked=[...document.querySelectorAll('.mort-chk:checked')];
+  if(!checked.length){alert('No bonds selected');return;}
+  let updated=0,skipped=0;
+  checked.forEach(chk=>{
+    const i=parseInt(chk.dataset.i);const bond=mortgageBonds[i];
+    const propId=parseInt(document.getElementById(`mort-prop-${i}`)?.value)||null;
+    if(!propId){skipped++;return;}
+    const prop=S.properties.find(p=>p.id===propId);if(!prop){skipped++;return;}
+    if(bond.outstandingBalance){prop.bond=bond.outstandingBalance;prop.equity=Math.max(0,(prop.fmv||0)-bond.outstandingBalance);}
+    if(bond.interestRate)prop.interestRate=bond.interestRate;
+    if(bond.remainingTermMonths)prop.remainingTermMths=bond.remainingTermMonths;
+    if(bond.accountNumber)prop.bondAccountNo=bond.accountNumber;
+    if(bond.monthlyRepayment){const expIdx=S.expenses.findIndex(e=>e.cat==='Bond'&&e.propId===propId);const desc=`${prop.name} \u2014 bond (${bond.interestRate||'?'}% \u00b7 ${bond.accountNumber||''})`;if(expIdx>=0){S.expenses[expIdx].amount=bond.monthlyRepayment;S.expenses[expIdx].desc=desc;}else S.expenses.push({id:Date.now()+updated,cat:'Bond',desc,amount:bond.monthlyRepayment,date:today(),propId});}
+    updated++;
+  });
+  document.getElementById('mort-feedback').innerHTML=`<span style="color:var(--grn);font-weight:600">\u2705 ${updated} updated</span>${skipped?` (${skipped} skipped)`:''}`;
+  rProps();rFin();saveData();
+  setTimeout(()=>{resetMortgageUpload();ptab(document.querySelector('#pg-properties .tab'),'p-list','p-mort');},1800);
+}
+function resetMortgageUpload(){mortgageBonds=[];document.getElementById('mort-dz').style.display='block';document.getElementById('mort-proc').style.display='none';document.getElementById('mort-res').style.display='none';if(document.getElementById('mort-f'))document.getElementById('mort-f').value='';}
+
+// Aliases expected by upload logic - already declared above
+
+
+// --- File reading & API (Promise-based, no async/await) ----------------------
+
+function readFileAsText(file) {
+  if (file.name && file.name.endsWith('.pdf')) {
+    return file.arrayBuffer().then(function(buf) {
+      var bytes = new Uint8Array(buf);
+      var text = '';
+      var run = '';
+      for (var i = 0; i < bytes.length; i++) {
+        var ch = bytes[i];
+        if (ch >= 32 && ch < 127) { run += String.fromCharCode(ch); }
+        else { if (run.length > 4) text += run + ' '; run = ''; }
+      }
+      if (run.length > 4) text += run;
+      if (text.length < 100) throw new Error('PDF appears to be scanned. Please export as CSV or text.');
+      return text;
+    });
+  }
+  return new Promise(function(res, rej) {
+    var reader = new FileReader();
+    reader.onload = function(e) { res(e.target.result); };
+    reader.onerror = rej;
+    reader.readAsText(file);
+  });
+}
+
+function callClaudeAPI(prompt) {
+  return fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 4000,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  }).then(function(res) {
+    if (!res.ok) {
+      return res.json().catch(function() { return {}; }).then(function(err) {
+        throw new Error('API error ' + res.status + ': ' + (err.error && err.error.message || 'unknown'));
+      });
+    }
+    return res.json();
+  }).then(function(data) {
+    return data.content.filter(function(b) { return b.type === 'text'; }).map(function(b) { return b.text; }).join('');
+  });
+}
+
+function handleStmtFile(file) {
+  if (!file) return;
+  document.getElementById('upload-drop').style.display = 'none';
+  document.getElementById('upload-processing').style.display = 'block';
+  document.getElementById('upload-results').style.display = 'none';
+
+  readFileAsText(file).then(function(text) {
+    document.getElementById('proc-label').textContent = 'Extracting transactions...';
+    var propContext = S.properties.map(function(p) { return 'ID:' + p.id + ' "' + p.name + '" rent=R' + p.rent; }).join(', ');
+    var unitContext = (S.units||[]).map(function(u) { return 'propId:' + u.propId + ' unit:' + u.unit + ' R' + u.rent; }).join(', ');
+    var prompt = 'You are analysing a South African bank statement to extract rental income transactions.\n\nProperties: ' + propContext + '\nUnits: ' + unitContext + '\n\nBank statement:\n---\n' + text.slice(0, 12000) + '\n---\n\nExtract ALL credit/incoming transactions. Return ONLY a JSON array:\n[{"date":"YYYY-MM-DD","description":string,"amount":number,"tenantGuess":string,"propIdGuess":number or null,"confidence":"high"|"medium"|"low"}]\n\nReturn ONLY the JSON array starting with [ and ending with ].';
+    return callClaudeAPI(prompt);
+  }).then(function(result) {
+    var start = result.indexOf('['), end = result.lastIndexOf(']');
+    if (start === -1) throw new Error('No transaction data found');
+    parsedTxs = JSON.parse(result.slice(start, end + 1));
+    var rentAmounts = S.properties.map(function(p) { return p.rent; }).concat((S.units||[]).map(function(u) { return u.rent; }));
+    var minRent = Math.min.apply(null, rentAmounts.filter(function(r) { return r > 0; })) * 0.7;
+    showTxResults(parsedTxs, minRent);
+  }).catch(function(e) {
+    console.error(e);
+    document.getElementById('upload-processing').style.display = 'none';
+    document.getElementById('upload-drop').style.display = 'block';
+    alert('Could not parse statement: ' + e.message);
+  });
+}
+
+function handleAgentFile(file) {
+  if (!file) return;
+  document.getElementById('agent-drop').style.display = 'none';
+  document.getElementById('agent-processing').style.display = 'block';
+  document.getElementById('agent-summary').style.display = 'none';
+
+  readFileAsText(file).then(function(text) {
+    document.getElementById('agent-proc-label').textContent = 'Extracting figures...';
+    var propList = S.properties.map(function(p) { return 'ID:' + p.id + ' name:"' + p.name + '" address:"' + p.address + '" expectedRent:' + p.rent; }).join('\n');
+    var prompt = 'You are reading a South African rental agent\'s owner statement.\n\nProperties:\n' + propList + '\n\nStatement:\n---\n' + text.slice(0,15000) + '\n---\n\nReturn ONLY valid JSON:\n{"agentName":string,"statementPeriod":string,"statementDate":"YYYY-MM-DD" or null,"totalRentCollected":number,"totalAgentFees":number,"totalOtherDeductions":number,"totalNetPayout":number,"lines":[{"propertyDescription":string,"tenantName":string or null,"rentCollected":number,"agentFee":number,"agentFeePct":number or null,"otherDeductions":number,"otherDeductionDetails":string,"netPayout":number,"period":string or null,"propIdGuess":number or null,"discrepancy":string or null}]}';
+    return callClaudeAPI(prompt);
+  }).then(function(result) {
+    var s = result.indexOf('{'), e = result.lastIndexOf('}');
+    if (s === -1) throw new Error('No data found');
+    showAgentResults(JSON.parse(result.slice(s, e+1)));
+  }).catch(function(e) {
+    console.error(e);
+    document.getElementById('agent-processing').style.display = 'none';
+    document.getElementById('agent-drop').style.display = 'block';
+    alert('Could not read statement: ' + e.message);
+  });
+}
+
+function handleMortgageFile(file) {
+  if (!file) return;
+  document.getElementById('mort-dz').style.display = 'none';
+  document.getElementById('mort-proc').style.display = 'block';
+  document.getElementById('mort-res').style.display = 'none';
+
+  readFileAsText(file).then(function(text) {
+    document.getElementById('mort-proc-lbl').textContent = 'Extracting bond details...';
+    var propList = S.properties.map(function(p) {
+      var pmt = S.expenses.filter(function(e) { return e.cat === 'Bond' && e.propId === p.id; }).reduce(function(s,e) { return s+Number(e.amount); }, 0);
+      return 'ID:' + p.id + ' name:"' + p.name + '" address:"' + p.address + '" bank:"' + (p.bank||'') + '" currentBond:' + (p.bond||0) + ' currentRepayment:' + pmt;
+    }).join('\n');
+    var prompt = 'You are reading a South African home loan / bond statement.\n\nProperties:\n' + propList + '\n\nStatement:\n---\n' + text.slice(0,15000) + '\n---\n\nReturn ONLY valid JSON:\n{"bankName":string,"statementDate":"YYYY-MM-DD" or null,"bonds":[{"accountNumber":string,"propertyDescription":string,"outstandingBalance":number,"monthlyRepayment":number,"interestRate":number,"remainingTermMonths":number or null,"originalLoanAmount":number or null,"nextPaymentDate":"YYYY-MM-DD" or null,"nextPaymentAmount":number or null,"arrears":number,"propIdGuess":number or null,"notes":string or null}]}';
+    return callClaudeAPI(prompt);
+  }).then(function(result) {
+    var s = result.indexOf('{'), e = result.lastIndexOf('}');
+    if (s === -1) throw new Error('No data found');
+    showMortgageResults(JSON.parse(result.slice(s, e+1)));
+  }).catch(function(e) {
+    console.error(e);
+    document.getElementById('mort-proc').style.display = 'none';
+    document.getElementById('mort-dz').style.display = 'block';
+    alert('Could not read mortgage statement: ' + e.message);
+  });
+}
+
+function handleInsuranceFile(file) {
+  if (!file) return;
+  document.getElementById('ins-drop').style.display = 'none';
+  document.getElementById('ins-processing').style.display = 'block';
+  document.getElementById('ins-results').style.display = 'none';
+
+  readFileAsText(file).then(function(text) {
+    document.getElementById('ins-proc-label').textContent = 'Extracting policy details...';
+    var propList = S.properties.map(function(p) { return 'ID:' + p.id + ' name:"' + p.name + '" address:"' + p.address + '" currentInsurer:"' + (p.insurance||'') + '"'; }).join('\n');
+    var prompt = 'You are reading a South African property insurance schedule.\n\nProperties:\n' + propList + '\n\nDocument:\n---\n' + text.slice(0,15000) + '\n---\n\nReturn ONLY valid JSON:\n{"insurerName":string,"policyNumber":string or null,"renewalDate":"YYYY-MM-DD" or null,"statementDate":"YYYY-MM-DD" or null,"policies":[{"propertyDescription":string,"coverType":string,"sumInsured":number or null,"monthlyPremium":number or null,"annualPremium":number or null,"excess":number or null,"renewalDate":"YYYY-MM-DD" or null,"specialConditions":string or null,"propIdGuess":number or null}]}';
+    return callClaudeAPI(prompt);
+  }).then(function(result) {
+    var s = result.indexOf('{'), e = result.lastIndexOf('}');
+    if (s === -1) throw new Error('No data found');
+    showInsuranceResults(JSON.parse(result.slice(s, e+1)));
+  }).catch(function(e) {
+    console.error(e);
+    document.getElementById('ins-processing').style.display = 'none';
+    document.getElementById('ins-drop').style.display = 'block';
+    alert('Could not read insurance schedule: ' + e.message);
+  });
+}
+
+function handleMunicipalFile(file) {
+  if (!file) return;
+  document.getElementById('mun-drop').style.display = 'none';
+  document.getElementById('mun-processing').style.display = 'block';
+  document.getElementById('mun-results').style.display = 'none';
+
+  readFileAsText(file).then(function(text) {
+    document.getElementById('mun-proc-label').textContent = 'Extracting charges...';
+    var propList = S.properties.map(function(p) { return 'ID:' + p.id + ' name:"' + p.name + '" address:"' + p.address + '"'; }).join('\n');
+    var prompt = 'You are reading a South African municipal rates / utility account.\n\nProperties:\n' + propList + '\n\nAccount:\n---\n' + text.slice(0,15000) + '\n---\n\nReturn ONLY valid JSON:\n{"municipalityName":string,"accountNumber":string or null,"billingPeriod":string or null,"statementDate":"YYYY-MM-DD" or null,"accounts":[{"propertyDescription":string,"accountNumber":string or null,"erfNumber":string or null,"ratesAndTaxes":number,"water":number,"electricity":number,"refuse":number,"sewerage":number,"otherCharges":number,"otherChargesDetail":string or null,"totalMonthly":number,"arrears":number,"propertyValue":number or null,"propIdGuess":number or null}]}';
+    return callClaudeAPI(prompt);
+  }).then(function(result) {
+    var s = result.indexOf('{'), e = result.lastIndexOf('}');
+    if (s === -1) throw new Error('No data found');
+    showMunicipalResults(JSON.parse(result.slice(s, e+1)));
+  }).catch(function(e) {
+    console.error(e);
+    document.getElementById('mun-processing').style.display = 'none';
+    document.getElementById('mun-drop').style.display = 'block';
+    alert('Could not read municipal account: ' + e.message);
+  });
+}
+
+function handleLeaseFile(file) {
+  if (!file) return;
+  document.getElementById('lease-dz').style.display = 'none';
+  document.getElementById('lease-proc').style.display = 'block';
+  document.getElementById('lease-extracted').style.display = 'none';
+
+  readFileAsText(file).then(function(text) {
+    document.getElementById('lease-proc-label').textContent = 'Extracting lease terms...';
+    var propList = S.properties.map(function(p) { return 'ID:' + p.id + ' name:"' + p.name + '" address:"' + p.address + '"'; }).join('\n');
+    var prompt = 'You are reading a South African residential rental agreement.\n\nProperties:\n' + propList + '\n\nAgreement:\n---\n' + text.slice(0,15000) + '\n---\n\nReturn ONLY valid JSON:\n{"tenantName":string,"tenantEmail":string or null,"tenantPhone":string or null,"propertyAddress":string,"propIdGuess":number or null,"startDate":"YYYY-MM-DD" or null,"endDate":"YYYY-MM-DD" or null,"monthlyRent":number,"deposit":number or null,"escalationPct":number or null,"noticeDays":number or null,"keyTerms":string,"renewalRent":number or null}';
+    return callClaudeAPI(prompt);
+  }).then(function(result) {
+    var s = result.indexOf('{'), e = result.lastIndexOf('}');
+    if (s === -1) throw new Error('Could not parse lease data');
+    var data = JSON.parse(result.slice(s, e+1));
+
+    document.getElementById('lease-proc').style.display = 'none';
+    document.getElementById('lease-extracted').style.display = 'block';
+
+    document.getElementById('ex-tenant').value  = data.tenantName || '';
+    document.getElementById('ex-start').value   = data.startDate || '';
+    document.getElementById('ex-end').value     = data.endDate || '';
+    document.getElementById('ex-rent').value    = data.monthlyRent || '';
+    document.getElementById('ex-esc').value     = data.escalationPct || '';
+    document.getElementById('ex-deposit').value = data.deposit || '';
+    document.getElementById('ex-notice').value  = data.noticeDays || '';
+    document.getElementById('ex-notes').value   = data.keyTerms || '';
+
+    var propSel = document.getElementById('ex-prop');
+    propSel.innerHTML = '<option value="">-- Select property --</option>' +
+      S.properties.map(function(p) {
+        return '<option value="' + p.id + '"' + (p.id === data.propIdGuess ? ' selected' : '') + '>' + p.name + '</option>';
+      }).join('');
+
+    var d = data.endDate ? daysUntil(data.endDate) : null;
+    var rr = data.renewalRent || (data.monthlyRent && data.escalationPct && data.startDate && data.endDate
+      ? escalatedRent(data.monthlyRent, data.escalationPct, data.startDate, data.endDate) : null);
+    document.getElementById('ex-summary').innerHTML =
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">' +
+      '<div><div style="font-size:10px;color:var(--txt3);font-weight:700;text-transform:uppercase">Rent</div><div style="font-size:16px;font-weight:700;color:var(--grn)">' + fmt(data.monthlyRent||0) + '/mo</div></div>' +
+      '<div><div style="font-size:10px;color:var(--txt3);font-weight:700;text-transform:uppercase">Renewal</div><div style="font-size:16px;font-weight:700;color:var(--blue)">' + (rr ? fmt(rr)+'/mo' : '--') + '</div></div>' +
+      '<div><div style="font-size:10px;color:var(--txt3);font-weight:700;text-transform:uppercase">Days left</div><div style="font-size:16px;font-weight:700;color:' + (d!==null&&d<=90?'var(--red)':'var(--txt)') + '">' + (d!==null ? d+'d' : '--') + '</div></div>' +
+      '</div>';
+  }).catch(function(e) {
+    console.error(e);
+    document.getElementById('lease-proc').style.display = 'none';
+    document.getElementById('lease-dz').style.display = 'block';
+    alert('Could not read agreement: ' + e.message);
+  });
+}
+
+// --- Init ---------------------------------------------------------------------
+initLayout();
+rDash();
+loadData();
+</script>
+</body>
+</html>
